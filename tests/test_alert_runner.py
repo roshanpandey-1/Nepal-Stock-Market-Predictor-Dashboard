@@ -57,6 +57,7 @@ def world(tmp_path):
 
 
 def _rule(user, ticker, kind, threshold=None, **k):
+    k.setdefault("last_checked", "2026-10-29")      # a normal rule: its state was known when created
     r = AlertRule(user_id=user.id, ticker=ticker, kind=kind, threshold=threshold, **k)
     db.session.add(r)
     db.session.commit()
@@ -65,7 +66,7 @@ def _rule(user, ticker, kind, threshold=None, **k):
 
 def test_fires_once_then_stays_quiet_until_rearmed(world):
     data, a, b = world
-    r = _rule(a, "AAA", "price_above", 110)
+    r = _rule(a, "AAA", "price_above", 110, last_checked="2026-10-29")
     mail = FakeMail()
     s1 = alert_runner.run(data, mail=mail)
     assert s1["fired"] == 1 and s1["emails_sent"] == 1 and mail.sent[0]["to"] == "a@example.com"
@@ -92,7 +93,7 @@ def test_nothing_changes_when_email_is_not_configured(world):
     s = alert_runner.run(data, mail=FakeMail(configured=False))
     assert "not configured" in s["error"]
     db.session.refresh(r)
-    assert r.state is False and r.last_checked is None
+    assert r.state is False and r.last_checked == "2026-10-29"     # unchanged
 
 
 def test_dry_run_sends_nothing(world):
@@ -154,3 +155,25 @@ def test_announcement_alert_uses_new_items_only(world):
 def test_email_is_html_escaped():
     subject, text, html = alert_runner.build_email("<b>Eve</b>", "2026-10-30", [("AAA", "d", ["<script>x</script>"], [])])
     assert "<script>" not in html and "&lt;script&gt;" in html and "&lt;b&gt;Eve" in html
+
+
+def test_a_rule_whose_state_was_never_checked_is_recorded_without_an_email(world):
+    data, a, b = world
+    r = _rule(a, "AAA", "price_above", 110, last_checked=None)   # created without a known state
+    assert r.last_checked is None
+    mail = FakeMail()
+    s = alert_runner.run(data, mail=mail)
+    assert mail.sent == [] and s["baselined"] == 1
+    db.session.refresh(r)
+    assert r.state is True and r.last_checked == "2026-10-30" and r.last_fired is None
+    assert alert_runner.run(data, mail=mail)["fired"] == 0       # still true: stays quiet
+
+
+def test_email_links_are_absolute_even_without_a_site_setting(world):
+    data, a, b = world
+    _rule(a, "AAA", "price_above", 110, last_checked="2026-10-29")
+    mail = FakeMail()
+    alert_runner.run(data, mail=mail, site_url="")
+    text, html = mail.sent[0]["text"], mail.sent[0]["html"]
+    assert "https://nepse-intelligence-albt.onrender.com/alerts" in text
+    assert 'href="https://nepse-intelligence-albt.onrender.com/stock/AAA"' in html

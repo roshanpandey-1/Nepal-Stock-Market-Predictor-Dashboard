@@ -39,7 +39,7 @@ def main(argv=None):
         db.create_all()
         ensure_schema(db.engine)
         stats = alert_runner.run(args.data_dir, send=not args.dry_run,
-                                 site_url=os.environ.get("SITE_URL", alert_runner.DEFAULT_SITE).rstrip("/"))
+                                 site_url=(os.environ.get("SITE_URL") or alert_runner.DEFAULT_SITE).rstrip("/"))
         if args.dry_run:
             db.session.rollback()
     print("alerts:", ", ".join(f"{k}={v}" for k, v in stats.items()))

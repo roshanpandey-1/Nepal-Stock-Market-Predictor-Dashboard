@@ -41,6 +41,7 @@ def build_email(name, session, fired, site_url=DEFAULT_SITE):
 
 
 def run(data_dir, send=True, mail=default_mailer, site_url=DEFAULT_SITE):
+    site_url = (site_url or DEFAULT_SITE).rstrip("/")
     """Evaluate all active rules. Returns counts only. Rules change only after their email is accepted,
     so a failed send is retried at the next run instead of being lost."""
     session, table = market.stock_table(data_dir)
@@ -65,6 +66,11 @@ def run(data_dir, send=True, mail=default_mailer, site_url=DEFAULT_SITE):
             if out["skip"]:
                 stats["skipped"] += 1
                 continue
+            if r.kind != "announcement" and r.last_checked is None:
+                # Its state could not be worked out when it was created: record it now without
+                # emailing, so a condition that was already true does not trigger an alert.
+                out = dict(out, fire=False, messages=[], links=[])
+                stats["baselined"] = stats.get("baselined", 0) + 1
             updates.append((r, out))
             if out["fire"]:
                 fired.append((r.ticker, alerts_engine.describe(r.kind, r.threshold, r.category), out["messages"], out.get("links", [])))

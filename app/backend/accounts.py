@@ -569,7 +569,7 @@ def _current_state(ticker, kind, threshold):
         session, table = market.stock_table(_data_dir())
         row = next((r for r in table if r["ticker"] == ticker), None)
         if row is None or row["date"] != session:
-            return False, session
+            return False, None          # unknown: the daily run records it without emailing
         return bool(al.condition(kind, threshold, row)[0]), session
     except Exception:
         current_app.logger.exception("could not evaluate alert state")
