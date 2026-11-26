@@ -536,3 +536,64 @@ def test_session_without_login_time_is_signed_out(client):
     with client.session_transaction() as s:
         s.pop("login_at")                                                   # e.g. a cookie from before this change
     assert client.get("/api/me/watchlist").status_code == 401
+
+
+# ---------------- audit fixes ----------------
+def _bad_login(c, email="a@gmail.com", addr="1.1.1.1", xff=None):
+    headers = {"X-Forwarded-For": xff} if xff else {}
+    return c.post("/login", data={"email": email, "password": "bad-bad-bad", "csrf_token": _token(c)},
+                  headers=headers, environ_base={"REMOTE_ADDR": addr})
+
+
+def test_login_throttle_ignores_a_spoofed_forwarded_for_header(client, monkeypatch):
+    from app.backend import accounts
+    monkeypatch.setattr(accounts, "_FAILS", {})
+    _signup(client)
+    client.post("/logout", data={"csrf_token": _token(client)})
+    for i in range(5):
+        _bad_login(client, xff=f"10.0.0.{i}")          # a new made-up address each time
+    r = client.post("/login", data={"email": "a@gmail.com", "password": "Correct-horse1", "csrf_token": _token(client)},
+                    headers={"X-Forwarded-For": "10.0.0.99"}, environ_base={"REMOTE_ADDR": "1.1.1.1"})
+    assert b"Too many failed attempts" in r.data
+
+
+def test_login_throttle_limits_one_account_across_many_addresses(client, monkeypatch):
+    from app.backend import accounts
+    monkeypatch.setattr(accounts, "_FAILS", {})
+    _signup(client)
+    client.post("/logout", data={"csrf_token": _token(client)})
+    for i in range(accounts._FAIL_LIMIT_EMAIL):
+        _bad_login(client, addr=f"2.2.{i}.1")            # never 5 from one address
+    r = client.post("/login", data={"email": "a@gmail.com", "password": "Correct-horse1", "csrf_token": _token(client)},
+                    environ_base={"REMOTE_ADDR": "9.9.9.9"})
+    assert b"Too many failed attempts" in r.data
+
+
+def test_failed_login_table_is_pruned(monkeypatch):
+    from flask import Flask
+    from app.backend import accounts
+    monkeypatch.setattr(accounts, "_FAILS", {("ip", f"x{i}", "e"): [0.0] for i in range(50)})
+    monkeypatch.setattr(accounts, "_FAILS_MAX_KEYS", 10)
+    with Flask(__name__).test_request_context(environ_base={"REMOTE_ADDR": "1.2.3.4"}):
+        accounts._record_failure("new@gmail.com")
+    assert len(accounts._FAILS) == 2                      # only the two fresh keys are left
+
+
+def test_resuming_an_alert_with_unknown_state_lets_the_daily_run_baseline_it(alerts_client, monkeypatch):
+    from app.backend import accounts
+    c = alerts_client
+    _signup(c)
+    aid = _j(c, "post", "/api/me/alerts", {"ticker": "NABIL", "kind": "price_above", "threshold": 1}).get_json()["alert"]["id"]
+    _j(c, "patch", f"/api/me/alerts/{aid}", {"active": False})
+    monkeypatch.setattr(accounts, "_current_state", lambda *a: (False, None))      # data unavailable right now
+    out = _j(c, "patch", f"/api/me/alerts/{aid}", {"active": True}).get_json()["alert"]
+    assert out["active"] is True and out["last_checked"] is None
+
+
+def test_slow_requests_are_logged(client, monkeypatch, caplog):
+    import logging
+    import app as app_pkg
+    monkeypatch.setattr(app_pkg, "SLOW_REQUEST_SECONDS", 0.0)
+    with caplog.at_level(logging.WARNING, logger="app"):
+        client.get("/healthz")
+    assert any("slow_request method=GET path=/healthz status=200" in r.getMessage() for r in caplog.records)

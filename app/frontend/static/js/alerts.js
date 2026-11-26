@@ -36,16 +36,16 @@ async function initAlertsPage() {
         list.innerHTML = `<p class="text-dim mb-0">No alerts yet. Add one above, for example <em>NABIL closes at or above a price</em>.</p>`;
         return;
       }
-      list.innerHTML = `<div class="table-scroll"><table class="data-table an-table"><thead><tr><th>Stock</th><th>Alert when</th>
+      list.innerHTML = `<div class="table-scroll"><table class="data-table an-table stack-sm"><thead><tr><th>Stock</th><th>Alert when</th>
         <th>Status</th><th>Last alert</th><th></th></tr></thead><tbody>
         ${d.alerts.map((a) => `<tr>
-          <td><a href="/stock/${encodeURIComponent(a.ticker)}">${_esc(a.ticker)}</a></td>
-          <td>${_esc(a.description)}</td>
-          <td>${!a.active ? `<span class="text-dim">Paused</span>`
+          <td class="stack-head"><a href="/stock/${encodeURIComponent(a.ticker)}">${_esc(a.ticker)}</a></td>
+          <td class="stack-full" data-label="Alert when">${_esc(a.description)}</td>
+          <td data-label="Status">${!a.active ? `<span class="text-dim">Paused</span>`
               : a.met_now ? `<span title="It is true now, so you will be emailed after it stops being true and becomes true again">Met now, waiting to re-arm</span>`
               : `<span>Watching</span>`}</td>
-          <td class="text-dim">${a.last_fired ? `${_esc(a.last_fired)}` : "Never"}</td>
-          <td class="num text-nowrap">
+          <td class="text-dim" data-label="Last alert">${a.last_fired ? `${_esc(a.last_fired)}` : "Never"}</td>
+          <td class="num text-nowrap stack-actions">
             <button class="btn-link-sm" data-toggle="${a.id}" data-active="${a.active ? 1 : 0}">${a.active ? "Pause" : "Resume"}</button>
             <button class="btn-x" data-del="${a.id}" title="Delete alert" aria-label="Delete alert for ${_esc(a.ticker)}">✕</button>
           </td></tr>`).join("")}</tbody></table></div>`;

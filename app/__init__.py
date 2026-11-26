@@ -78,9 +78,37 @@ def create_app(test_config=None):
         return "ok", 200, {"Cache-Control": "no-store", "Content-Type": "text/plain"}
 
     _init_accounts(app)
+    _log_slow_requests(app)
     if on_render or os.environ.get("WARM_CACHE") == "1":
         _warm_market_table()
     return app
+
+
+SLOW_REQUEST_SECONDS = float(os.environ.get("SLOW_REQUEST_SECONDS", "3"))
+
+
+def _log_slow_requests(app):
+    """One log line for any request slower than SLOW_REQUEST_SECONDS, e.g.
+    `slow_request method=GET path=/api/me/portfolio status=200 seconds=7.41`.
+    The access log only shows requests that finish; this names the slow ones by path and time,
+    which is what was missing when a stuck NEPSE call froze the site."""
+    import time as _time
+
+    from flask import g, request
+
+    @app.before_request
+    def _start_timer():
+        g._t0 = _time.perf_counter()
+
+    @app.after_request
+    def _report_slow(response):
+        t0 = g.pop("_t0", None)
+        if t0 is not None and not request.path.startswith("/static/"):
+            secs = _time.perf_counter() - t0
+            if secs >= SLOW_REQUEST_SECONDS:
+                logger.warning("slow_request method=%s path=%s status=%s seconds=%.2f",
+                               request.method, request.path, response.status_code, secs)
+        return response
 
 
 def _warm_market_table():

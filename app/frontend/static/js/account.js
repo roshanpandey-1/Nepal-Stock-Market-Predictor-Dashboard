@@ -214,35 +214,35 @@ function _renderPortfolio(d) {
   if (!d.holdings.length) {
     wrap.innerHTML = `<p class="text-dim mb-0">No holdings yet. Use <strong>+ Add holding</strong> to add a scrip and its quantity.</p>`;
   } else {
-    wrap.innerHTML = `<table class="data-table holdings-table">
+    wrap.innerHTML = `<table class="data-table holdings-table stack-sm">
       <thead><tr><th>#</th><th>Scrip</th><th class="num">Balance</th>
         <th class="num">Last close</th><th class="num">Value at close</th><th class="num">LTP</th><th class="num">Value at LTP</th>
         <th class="num">Avg buy</th><th class="num">Profit / loss</th>
         <th class="num">Today</th><th>Signal</th><th></th></tr></thead>
       <tbody>${d.holdings.map((r, i) => `<tr>
-        <td class="text-dim">${i + 1}</td>
-        <td><a href="/stock/${encodeURIComponent(r.ticker)}" title="${_esc(r.name)}">${_esc(r.ticker)}</a>
+        <td class="text-dim stack-hide">${i + 1}</td>
+        <td class="stack-head"><a href="/stock/${encodeURIComponent(r.ticker)}" title="${_esc(r.name)}">${_esc(r.ticker)}</a>
             ${r.priced ? "" : `<span class="text-dim" title="No price available for this scrip">*</span>`}</td>
-        <td class="num">${r.quantity.toLocaleString("en-IN")}</td>
-        <td class="num">${_rs(r.lcp)}</td>
-        <td class="num">${_rs(r.value_lcp)}</td>
-        <td class="num">${_rs(r.ltp)}</td>
-        <td class="num">${_rs(r.value_ltp)}</td>
-        <td class="num">${r.avg_cost == null ? `<span class="text-dim">—</span>` : _rs(r.avg_cost)}</td>
-        <td class="num ${_signCls(r.pl)}">${r.pl == null ? `<span class="text-dim">—</span>` : `${_signed(r.pl)} <small>(${_signedPct(r.pl_pct)})</small>`}</td>
-        <td class="num ${_signCls(r.day_pl)}">${_signed(r.day_pl)}</td>
-        <td data-signal-for="${_esc(r.ticker)}"><span class="text-dim">…</span></td>
-        <td class="num text-nowrap">
+        <td class="num" data-label="Balance">${r.quantity.toLocaleString("en-IN")}</td>
+        <td class="num stack-hide">${_rs(r.lcp)}</td>
+        <td class="num stack-hide">${_rs(r.value_lcp)}</td>
+        <td class="num" data-label="LTP">${_rs(r.ltp)}</td>
+        <td class="num" data-label="Value">${_rs(r.value_ltp)}</td>
+        <td class="num" data-label="Avg buy">${r.avg_cost == null ? `<span class="text-dim">—</span>` : _rs(r.avg_cost)}</td>
+        <td class="num ${_signCls(r.pl)}" data-label="Profit / loss">${r.pl == null ? `<span class="text-dim">—</span>` : `${_signed(r.pl)} <small>(${_signedPct(r.pl_pct)})</small>`}</td>
+        <td class="num ${_signCls(r.day_pl)}" data-label="Today">${_signed(r.day_pl)}</td>
+        <td data-label="Signal" data-signal-for="${_esc(r.ticker)}"><span class="text-dim">…</span></td>
+        <td class="num text-nowrap stack-actions">
           <button class="btn-link-sm" data-edit="${_esc(r.ticker)}" data-qty="${r.quantity}" data-cost="${r.avg_cost == null ? "" : r.avg_cost}">Edit</button>
           <button class="btn-x" data-del="${_esc(r.ticker)}" title="Remove ${_esc(r.ticker)}" aria-label="Remove ${_esc(r.ticker)}">✕</button>
         </td>
       </tr>`).join("")}</tbody>
       <tfoot><tr>
-        <td></td><td><strong>Total</strong></td><td></td><td></td>
-        <td class="num"><strong>${_rs(t.value_lcp)}</strong></td><td></td>
-        <td class="num"><strong>${_rs(t.value_ltp)}</strong></td><td></td>
-        <td class="num ${_signCls(t.pl)}">${t.pl == null ? "" : `<strong>${_signed(t.pl)}</strong>`}</td>
-        <td class="num ${_signCls(t.day_pl)}"><strong>${_signed(t.day_pl)}</strong></td><td></td><td></td>
+        <td class="stack-hide"></td><td class="stack-head"><strong>Total</strong></td><td class="stack-hide"></td><td class="stack-hide"></td>
+        <td class="num stack-hide"><strong>${_rs(t.value_lcp)}</strong></td><td class="stack-hide"></td>
+        <td class="num" data-label="Value"><strong>${_rs(t.value_ltp)}</strong></td><td class="stack-hide"></td>
+        <td class="num ${_signCls(t.pl)}${t.pl == null ? " stack-hide" : ""}" data-label="Profit / loss">${t.pl == null ? "" : `<strong>${_signed(t.pl)}</strong>`}</td>
+        <td class="num ${_signCls(t.day_pl)}" data-label="Today"><strong>${_signed(t.day_pl)}</strong></td><td class="stack-hide"></td><td class="stack-hide"></td>
       </tr></tfoot></table>`;
     _fillSignals(wrap);
   }

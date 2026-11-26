@@ -1161,3 +1161,29 @@ details#explain-details > summary::-webkit-details-marker { color: var(--text-di
 .pi-detail-grid > div { flex: 1 1 280px; min-width: 0; }
 .pi-sub { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 4px; }
 .alert-form .ts-wrap { margin-bottom: 0 !important; }
+
+/* ---- tables that become stacked blocks on phones (holdings, alerts) ----
+   Same idea as the indicator table above: the header row is hidden and each row shows its
+   values with their labels, two per line, so nothing has to be scrolled sideways. */
+@media (max-width: 640px) {
+  table.stack-sm thead { display: none; }
+  table.stack-sm, table.stack-sm tbody, table.stack-sm tfoot { display: block; width: 100%; }
+  table.stack-sm tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+  table.stack-sm tfoot tr { border-bottom: none; }
+  table.data-table.stack-sm td, table.data-table.stack-sm td.num {
+    border: none; padding: 0; text-align: left; white-space: normal; background: none;
+  }
+  table.stack-sm td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-dim); margin-bottom: 1px;
+  }
+  table.data-table.stack-sm td.stack-head { grid-column: 1; grid-row: 1; font-size: 1rem; font-weight: 700; align-self: center; }
+  table.data-table.stack-sm td.stack-actions { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+  table.data-table.stack-sm td.stack-full { grid-column: 1 / -1; }
+  table.data-table.stack-sm td.stack-hide { display: none; }
+  table.stack-sm .btn-link-sm, table.stack-sm .btn-x { min-height: 36px; min-width: 36px; }
+}
+
+/* iPhone Safari zooms into any text box whose text is smaller than 16px; keep them at 16px on phones. */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}

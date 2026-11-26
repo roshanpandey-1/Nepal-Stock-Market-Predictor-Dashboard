@@ -12,6 +12,7 @@ import logging
 import random
 import re
 import secrets
+import threading
 import time
 from datetime import datetime
 from functools import wraps
@@ -56,30 +57,54 @@ def password_problem(pw):
     return None
 
 # --- login throttle (per process; enough to slow down password guessing) ------
+# Two limits: per (address, email) and per email from anywhere, so rotating addresses
+# does not give unlimited guesses at one account. The address is request.remote_addr,
+# which ProxyFix sets from Render's proxy; the raw X-Forwarded-For header is not used
+# because a client can put anything in it.
 _FAILS = {}
-_FAIL_LIMIT = 5
+_FAILS_LOCK = threading.Lock()
+_FAIL_LIMIT = 5             # per address and email
+_FAIL_LIMIT_EMAIL = 20      # per email, all addresses together
 _FAIL_WINDOW = 600
+_FAILS_MAX_KEYS = 10_000    # prune old entries beyond this so the table cannot grow forever
 
 
-def _throttle_key(email):
-    return (request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip(),
-            (email or "").lower())
+def _throttle_keys(email):
+    e = (email or "").strip().lower()
+    return (("ip", request.remote_addr or "?", e), ("email", e))
+
+
+def _recent(key, now):
+    hits = [t for t in _FAILS.get(key, []) if now - t < _FAIL_WINDOW]
+    if hits:
+        _FAILS[key] = hits
+    else:
+        _FAILS.pop(key, None)
+    return hits
 
 
 def _too_many_attempts(email):
-    key = _throttle_key(email)
     now = time.time()
-    hits = [t for t in _FAILS.get(key, []) if now - t < _FAIL_WINDOW]
-    _FAILS[key] = hits
-    return len(hits) >= _FAIL_LIMIT
+    ip_key, email_key = _throttle_keys(email)
+    with _FAILS_LOCK:
+        return (len(_recent(ip_key, now)) >= _FAIL_LIMIT
+                or len(_recent(email_key, now)) >= _FAIL_LIMIT_EMAIL)
 
 
 def _record_failure(email):
-    _FAILS.setdefault(_throttle_key(email), []).append(time.time())
+    now = time.time()
+    with _FAILS_LOCK:
+        for key in _throttle_keys(email):
+            _FAILS.setdefault(key, []).append(now)
+        if len(_FAILS) > _FAILS_MAX_KEYS:
+            for key in list(_FAILS):
+                _recent(key, now)
 
 
 def _clear_failures(email):
-    _FAILS.pop(_throttle_key(email), None)
+    with _FAILS_LOCK:
+        for key in _throttle_keys(email):
+            _FAILS.pop(key, None)
 
 
 # --- session, CSRF, current user ------------------------------------------------
@@ -267,7 +292,7 @@ _DUMMY_HASH = generate_password_hash("not-a-real-password")
 # --- forgotten password -------------------------------------------------------------
 RESET_MAX_AGE = 3600          # reset links last one hour
 _RESET_REQS = {}
-_RESET_LIMIT = 3              # reset emails per address+IP per hour
+_RESET_LIMIT = 3              # reset emails per email address per hour
 
 
 def _reset_serializer():
@@ -292,13 +317,19 @@ def _user_from_reset_token(token):
 
 
 def _reset_rate_limited(email):
-    key = _throttle_key(email)
+    """At most _RESET_LIMIT reset emails per address per hour, whoever asks for them
+    (keyed by the address being emailed, so changing IP or headers does not help)."""
+    key = (email or "").strip().lower()
     now = time.time()
-    hits = [t for t in _RESET_REQS.get(key, []) if now - t < 3600]
-    limited = len(hits) >= _RESET_LIMIT
-    if not limited:
-        hits.append(now)
-    _RESET_REQS[key] = hits
+    with _FAILS_LOCK:
+        hits = [t for t in _RESET_REQS.get(key, []) if now - t < 3600]
+        limited = len(hits) >= _RESET_LIMIT
+        if not limited:
+            hits.append(now)
+        _RESET_REQS[key] = hits
+        if len(_RESET_REQS) > _FAILS_MAX_KEYS:
+            for k in [k for k, v in _RESET_REQS.items() if not v or now - v[-1] >= 3600]:
+                _RESET_REQS.pop(k, None)
     return limited
 
 
@@ -624,7 +655,9 @@ def api_alert_update(alert_id):
     if "active" in data:
         rule.active = bool(data["active"])
         if rule.active:       # resuming: don't fire at once for a condition that is already true
-            rule.state, rule.last_checked = _current_state(rule.ticker, rule.kind, rule.threshold)[0], rule.last_checked
+            # If the state cannot be worked out now, last_checked becomes None and the next daily
+            # run records the state without emailing (see alert_runner).
+            rule.state, rule.last_checked = _current_state(rule.ticker, rule.kind, rule.threshold)
     db.session.commit()
     return jsonify({"ok": True, "alert": _alert_json(rule)})
 

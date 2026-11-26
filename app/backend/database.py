@@ -1,8 +1,8 @@
-"""Database models for user accounts, watchlists and portfolio transactions.
+"""Database models for user accounts: watchlists, holdings (balance per scrip with an
+optional average buy price), search history and alert rules.
 
-Holdings are never stored: they are derived from the transaction log (see
-app/backend/portfolio_utils.py), so editing or deleting a past transaction can never
-leave a stale balance behind.
+Values are checked in app/backend/accounts.py before they are saved; ensure_schema()
+adds columns introduced after a table was first created.
 """
 from datetime import datetime, timezone
 

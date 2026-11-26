@@ -775,31 +775,60 @@ def fetch_live_snapshot():
     return snapshot
 
 
-def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False):
-    """Cached live snapshot.
+_refresh_lock = threading.Lock()   # only one NEPSE refresh at a time
 
-    One fetch serves every visitor for `ttl` seconds -- the same pattern the
-    large NEPSE portals use, scaled down. On failure the previous snapshot is
-    returned (marked stale) rather than an error, so a transient outage does
-    not blank the panel.
-    """
-    now = time.time()
+
+def _refresh(force=False):
+    """Fetch a new snapshot and store it. Caller must hold _refresh_lock."""
     cached = _cache["data"]
-    if not force and cached is not None and (now - _cache["ts"]) < ttl:
-        return cached
-
     fresh = fetch_live_snapshot()
-
     if not fresh["available"] and cached is not None and cached.get("available"):
         stale = dict(cached)
         stale["stale"] = True
         stale["reason"] = fresh["reason"]
         return stale
-
     fresh["stale"] = False
     _cache["data"] = fresh
-    _cache["ts"] = now
+    _cache["ts"] = time.time()
     return fresh
+
+
+def _refresh_in_background():
+    if not _refresh_lock.acquire(blocking=False):
+        return                      # another thread is already refreshing
+    def work():
+        try:
+            _refresh()
+        except Exception:           # never let a background refresh kill the thread silently
+            logger.exception("background NEPSE refresh failed")
+        finally:
+            _refresh_lock.release()
+    threading.Thread(target=work, name="nepse-refresh", daemon=True).start()
+
+
+def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False):
+    """Cached live snapshot.
+
+    One fetch serves every visitor for `ttl` seconds. When the cache is older than that,
+    the old snapshot is returned at once and a single background thread fetches a new one,
+    so no page waits on NEPSE (each call can take up to ~30 s from outside Nepal) and
+    concurrent requests never start several fetches. Only the very first call, with nothing
+    cached yet, waits for a fetch; other first-time callers wait for that same fetch.
+    On failure the previous snapshot is kept (marked stale) rather than an error.
+    """
+    now = time.time()
+    cached = _cache["data"]
+    if not force and cached is not None and (now - _cache["ts"]) < ttl:
+        return cached
+    if not force and cached is not None:
+        _refresh_in_background()
+        if now - _cache["ts"] > 3 * ttl:          # refreshes keep failing: say the data is old
+            return dict(cached, stale=True)
+        return cached
+    with _refresh_lock:
+        if not force and _cache["data"] is not None and (time.time() - _cache["ts"]) < ttl:
+            return _cache["data"]   # another thread filled it while we waited
+        return _refresh(force)
 
 
 def reset_state():
