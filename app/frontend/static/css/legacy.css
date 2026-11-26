@@ -230,7 +230,9 @@ button.breadth-pill:focus-visible { outline: 2px solid var(--accent); outline-of
   font-size: 0.9rem; text-decoration: none;
 }
 .pager a:hover { border-color: var(--accent); color: var(--accent); }
-.pager .current { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.pager .current { background: var(--c-calc); border-color: var(--c-calc); color: var(--c-on-calc); font-weight: 600; }
+.pager a, .pager span { border-radius: var(--r-control); min-height: 36px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .pager a, .pager span { min-height: 44px; min-width: 44px; padding: 6px 10px; } }
 .pager .disabled { color: var(--text-dim); opacity: 0.5; }
 .pager .gap { border-color: transparent; background: transparent; color: var(--text-dim); }
 

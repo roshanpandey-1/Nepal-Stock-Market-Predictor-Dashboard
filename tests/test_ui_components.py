@@ -129,3 +129,38 @@ def test_current_section_is_marked(client):
 def test_shell_stylesheets_load_after_legacy(client):
     html = client.get("/").get_data(as_text=True)
     assert "css/layout.css" in html and html.index("css/legacy.css") < html.index("css/layout.css")
+
+
+# ---------------- news page: 25 per page ----------------
+def _fake_news(n):
+    return {"source": "ShareSansar", "updated_at": "2026-11-26T09:00:00", "count": n,
+            "items": [{"title": f"Item {i}", "url": f"https://www.sharesansar.com/x/{i}", "date": "2026-11-26",
+                       "kind": "announcement", "category": "other", "category_label": "Other",
+                       "ticker": None, "source": "ShareSansar", "note": None} for i in range(1, n + 1)]}
+
+
+def test_news_shows_25_per_page_with_working_pages(client, monkeypatch):
+    from ml.analysis import external
+    monkeypatch.setattr(external, "announcements", lambda *a, **k: _fake_news(60))
+    first = client.get("/news").get_data(as_text=True)
+    assert first.count('rel="noopener">Item ') == 25 and ">Item 1<" in first and ">Item 26<" not in first
+    assert "Showing 1–25 of 60" in first and 'aria-current="page">1<' in first
+    third = client.get("/news?page=3").get_data(as_text=True)
+    assert third.count('rel="noopener">Item ') == 10 and ">Item 51<" in third and "Showing 51–60 of 60" in third
+    # out-of-range and junk page numbers fall back to a real page
+    assert ">Item 51<" in client.get("/news?page=99").get_data(as_text=True)
+    assert ">Item 1<" in client.get("/news?page=abc").get_data(as_text=True)
+
+
+def test_news_page_links_keep_the_filters(client, monkeypatch):
+    from ml.analysis import external
+    monkeypatch.setattr(external, "announcements", lambda *a, **k: _fake_news(60))
+    html = client.get("/news?kind=announcement&category=other&q=bank").get_data(as_text=True)
+    assert "/news?kind=announcement&amp;category=other&amp;q=bank&amp;page=2#news-list" in html
+
+
+def test_news_single_page_has_no_pager(client, monkeypatch):
+    from ml.analysis import external
+    monkeypatch.setattr(external, "announcements", lambda *a, **k: _fake_news(7))
+    html = client.get("/news").get_data(as_text=True)
+    assert 'class="pager news-pager"' not in html and "Showing 1–7 of 7" in html

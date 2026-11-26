@@ -30,10 +30,21 @@
 
 <div class="card-panel">
   {% if data['items'] %}
-  <p class="text-dim report-scope" style="margin:0 0 10px;">{{ data.count }} item{{ '' if data.count == 1 else 's' }}{% if data.count > data['items']|length %}, showing the newest {{ data['items']|length }}{% endif %}.
+  {#- 25 per page, paged in the template from the newest items the route already loads -#}
+  {%- set per_page = 25 -%}
+  {%- set all_items = data['items'] -%}
+  {%- set pages = ((all_items | length) + per_page - 1) // per_page -%}
+  {%- set req = request.args.get('page', '1') -%}
+  {%- set page = req | int if (req | int) >= 1 else 1 -%}
+  {%- set page = pages if page > pages else page -%}
+  {%- set first = (page - 1) * per_page -%}
+  {%- set shown = all_items[first:first + per_page] -%}
+  {%- macro page_url(n) -%}{{ url_for('main.news_page', kind=kind or None, category=category or None, q=q or None, page=n if n > 1 else None) }}#news-list{%- endmacro -%}
+  <p class="text-dim report-scope" id="news-list" style="margin:0 0 10px;">
+    Showing {{ first + 1 }}–{{ first + shown|length }} of {{ all_items|length }}{% if data.count > all_items|length %} newest ({{ data.count }} collected in all){% endif %}.
     Last collected {{ (data.updated_at or '')[:16]|replace('T', ' ') }} UTC.</p>
   <ul class="news-list">
-    {% for n in data['items'] %}
+    {% for n in shown %}
     <li>
       <span class="news-cat cat-{{ n.category }}">{{ n.category_label }}</span>
       {% if n.ticker %}<a class="news-ticker" href="{{ url_for('main.stock_detail', ticker=n.ticker) }}">{{ n.ticker }}</a>{% endif %}
@@ -43,6 +54,21 @@
     </li>
     {% endfor %}
   </ul>
+  {% if pages > 1 %}
+  <nav class="pager news-pager" aria-label="News pages">
+    {% if page > 1 %}<a href="{{ page_url(page - 1) }}" rel="prev">‹ Previous</a>{% else %}<span class="disabled">‹ Previous</span>{% endif %}
+    {% set ns = namespace(gap=False) %}
+    {% for n in range(1, pages + 1) %}
+      {% if n == 1 or n == pages or (n - page)|abs <= 2 %}
+        {% set ns.gap = False %}
+        {% if n == page %}<span class="current" aria-current="page">{{ n }}</span>{% else %}<a href="{{ page_url(n) }}">{{ n }}</a>{% endif %}
+      {% elif not ns.gap %}
+        {% set ns.gap = True %}<span class="gap">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < pages %}<a href="{{ page_url(page + 1) }}" rel="next">Next ›</a>{% else %}<span class="disabled">Next ›</span>{% endif %}
+  </nav>
+  {% endif %}
   {% else %}
   <p class="text-dim">{% if data.updated_at %}No items match these filters.{% else %}No announcements have been collected yet. They are gathered after each trading day.{% endif %}</p>
   {% endif %}
