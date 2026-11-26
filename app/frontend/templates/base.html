@@ -58,70 +58,65 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19 9 9l3.5 5 2.5-3.5L21.5 19"/><path d="M9 9l1.6 2.4"/></svg>
 {%- endmacro -%}
 {%- set ep = request.endpoint -%}
+{#- One navigation list, rendered three ways: the side rail, the phone bottom bar and the account menu. -#}
+{%- set signed_in = current_user is not none -%}
+{%- set NAV = [
+  {"key": "market", "label": "Market", "icon": "home", "url": url_for('main.dashboard'),
+   "match": ["main.dashboard", "main.market_report"],
+   "children": [{"label": "Overview", "url": url_for('main.dashboard'), "ep": "main.dashboard"},
+                {"label": "Daily report", "url": url_for('main.market_report'), "ep": "main.market_report"}]},
+  {"key": "stocks", "label": "Stocks", "icon": "chart", "url": url_for('main.screener_page'),
+   "match": ["main.screener_page", "main.compare_page", "main.stock_detail"],
+   "children": [{"label": "Screener", "url": url_for('main.screener_page'), "ep": "main.screener_page"},
+                {"label": "Compare", "url": url_for('main.compare_page'), "ep": "main.compare_page"}]},
+  {"key": "news", "label": "News", "icon": "news", "url": url_for('main.news_page'), "match": ["main.news_page"], "children": []},
+  {"key": "signals", "label": "Signals", "icon": "target", "url": url_for('main.backtest'), "match": ["main.backtest"], "children": []},
+  {"key": "my", "label": "My NEPSE", "icon": "wallet", "url": url_for('acct.portfolio'),
+   "match": ["acct.watchlist_page", "acct.portfolio", "acct.alerts_page", "acct.profile"],
+   "children": [{"label": "Watchlist", "url": url_for('acct.watchlist_page'), "ep": "acct.watchlist_page"},
+                {"label": "Portfolio", "url": url_for('acct.portfolio'), "ep": "acct.portfolio"},
+                {"label": "Alerts", "url": url_for('acct.alerts_page'), "ep": "acct.alerts_page"}]},
+] -%}
+{%- set login_url = url_for('acct.login', next=request.path) if ep not in ('acct.login','acct.register') else url_for('acct.login') -%}
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-  {% if ticker_strip %}
-  <div class="ticker-strip-wrap" aria-label="Today's biggest movers">
-    <div class="ticker-strip">
-      {% for t in ticker_strip + ticker_strip %}
-      <a class="ticker-item" href="{{ url_for('main.stock_detail', ticker=t.ticker) }}">
-        <span class="sym">{{ t.ticker }}</span>
-        <span>Rs {{ t.close }}</span>
-        <span class="chg {{ 'pos' if t.change_pct >= 0 else 'neg' }}">
-          {{ '+' if t.change_pct >= 0 else '' }}{{ t.change_pct }}%
-        </span>
-      </a>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
 
 <div class="app-shell">
 
-  <!-- Sidebar (desktop) -->
+  <!-- Side rail: full labels on desktop, icons only on tablets, hidden on phones -->
   <aside class="sidebar" aria-label="Main navigation">
-    <a class="brand" href="{{ url_for('main.dashboard') }}">
+    <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="NEPSE Intelligence home">
       <span class="brand-mark" aria-hidden="true">{{ brand_glyph() }}</span>
       <span class="brand-text">NEPSE Intelligence<small>Market data &amp; model signals</small></span>
     </a>
 
     <nav class="side-nav">
-      <div class="side-label">Market</div>
-      <a class="side-link {% if ep == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}" {% if ep == 'main.dashboard' %}aria-current="page"{% endif %}>{{ icon('home') }}<span>Dashboard</span></a>
-      <a class="side-link {% if ep == 'main.market_report' %}active{% endif %}" href="{{ url_for('main.market_report') }}" {% if ep == 'main.market_report' %}aria-current="page"{% endif %}>{{ icon('doc') }}<span>Daily report</span></a>
-      <a class="side-link {% if ep == 'main.news_page' %}active{% endif %}" href="{{ url_for('main.news_page') }}" {% if ep == 'main.news_page' %}aria-current="page"{% endif %}>{{ icon('news') }}<span>News &amp; announcements</span></a>
-
-      <div class="side-label">Research</div>
-      <a class="side-link {% if ep == 'main.screener_page' %}active{% endif %}" href="{{ url_for('main.screener_page') }}" {% if ep == 'main.screener_page' %}aria-current="page"{% endif %}>{{ icon('filter') }}<span>Stock screener</span></a>
-      <a class="side-link {% if ep == 'main.compare_page' %}active{% endif %}" href="{{ url_for('main.compare_page') }}" {% if ep == 'main.compare_page' %}aria-current="page"{% endif %}>{{ icon('compare') }}<span>Compare stocks</span></a>
-      <a class="side-link {% if ep == 'main.backtest' %}active{% endif %}" href="{{ url_for('main.backtest') }}" {% if ep == 'main.backtest' %}aria-current="page"{% endif %}>{{ icon('target') }}<span>Signal results</span></a>
-
-      <div class="side-label">My account</div>
-      {% if current_user %}
-      <a class="side-link {% if ep == 'acct.watchlist_page' %}active{% endif %}" href="{{ url_for('acct.watchlist_page') }}" {% if ep == 'acct.watchlist_page' %}aria-current="page"{% endif %}>{{ icon('star') }}<span>Watchlist</span></a>
-      <a class="side-link {% if ep == 'acct.portfolio' %}active{% endif %}" href="{{ url_for('acct.portfolio') }}" {% if ep == 'acct.portfolio' %}aria-current="page"{% endif %}>{{ icon('wallet') }}<span>Portfolio</span></a>
-      <a class="side-link {% if ep == 'acct.alerts_page' %}active{% endif %}" href="{{ url_for('acct.alerts_page') }}" {% if ep == 'acct.alerts_page' %}aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span></a>
-      <a class="side-link {% if ep == 'acct.profile' %}active{% endif %}" href="{{ url_for('acct.profile') }}" {% if ep == 'acct.profile' %}aria-current="page"{% endif %}>{{ icon('user') }}<span>Profile</span></a>
-      {% else %}
-      <a class="side-link {% if ep == 'acct.login' %}active{% endif %}" href="{{ url_for('acct.login', next=request.path) if ep not in ('acct.login','acct.register') else url_for('acct.login') }}">{{ icon('login') }}<span>Log in</span></a>
-      <a class="side-link {% if ep == 'acct.register' %}active{% endif %}" href="{{ url_for('acct.register') }}">{{ icon('plus') }}<span>Create account</span></a>
-      <p class="side-hint">Sign in to keep a watchlist and track your own holdings.</p>
-      {% endif %}
-
-      <div class="side-label">About</div>
-      <a class="side-link {% if ep == 'main.privacy' %}active{% endif %}" href="{{ url_for('main.privacy') }}">{{ icon('shield') }}<span>Privacy</span></a>
-      <a class="side-link {% if ep == 'main.terms' %}active{% endif %}" href="{{ url_for('main.terms') }}">{{ icon('doc') }}<span>Terms</span></a>
+      {% for s in NAV %}
+      {% set on = ep in s.match %}
+      <div class="rail-group{% if on %} is-current{% endif %}">
+        <a class="side-link{% if on %} active{% endif %}" href="{{ s.url }}" {% if on and not s.children %}aria-current="page"{% endif %} data-tip="{{ s.label }}">{{ icon(s.icon) }}<span class="side-text">{{ s.label }}</span></a>
+        {% if s.children %}
+        <div class="side-sub">
+          {% for c in s.children %}
+          <a class="side-sublink{% if ep == c.ep %} active{% endif %}" href="{{ c.url }}" {% if ep == c.ep %}aria-current="page"{% endif %}>{{ c.label }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if not signed_in %}<p class="side-hint">Log in to keep a watchlist, track holdings and get alerts.</p>{% endif %}
     </nav>
 
     <div class="side-foot">
       <strong>Learning tool, not advice</strong>
       Prices come from NEPSE and ShareSansar. Model signals are experimental and are labelled with how well they tested.
+      <span class="side-foot-links"><a href="{{ url_for('main.privacy') }}">Privacy</a><a href="{{ url_for('main.terms') }}">Terms</a></span>
     </div>
   </aside>
 
   <div class="app-main">
 
-    <!-- Top bar: search, NEPSE index, theme, account -->
+    <!-- Session bar: market status, search, theme and account on every page -->
     <header class="topbar">
       <a class="topbar-brand" href="{{ url_for('main.dashboard') }}" aria-label="NEPSE Intelligence home">
         <span class="brand-mark" aria-hidden="true">{{ brand_glyph() }}</span>
@@ -130,19 +125,21 @@
       <form class="nav-search" id="nav-search-form" autocomplete="off" role="search">
         <span class="nav-search-ico">{{ icon('search') }}</span>
         <input type="text" id="nav-search-input"
-               placeholder="Search stocks, e.g. NABIL…" aria-label="Search a stock"
+               placeholder="Search stocks or pages" aria-label="Search stocks or pages"
                autocomplete="off" role="combobox" aria-expanded="false"
                aria-controls="nav-search-results">
-        <kbd class="nav-search-kbd" aria-hidden="true">Ctrl K</kbd>
+        <kbd class="nav-search-kbd" aria-hidden="true">/</kbd>
         <div class="nav-search-results" id="nav-search-results" role="listbox"></div>
       </form>
 
-      <a class="nav-index" id="nav-index" style="display:none;" href="{{ url_for('main.dashboard') }}" title="NEPSE index, live from NEPSE">
+      <a class="nav-index session-status" id="nav-index" href="{{ url_for('main.dashboard') }}" aria-live="polite" title="NEPSE session, live from NEPSE">
         <span class="nav-index-dot" id="nav-index-dot"></span>
-        <span class="nav-index-status" id="nav-index-status">Market</span>
-        <span class="nav-index-name">NEPSE</span>
-        <span class="nav-index-value" id="nav-index-value">—</span>
-        <span class="nav-index-change" id="nav-index-change"></span>
+        <span class="nav-index-status" id="nav-index-status">Checking market</span>
+        <span class="nav-index-quote" id="nav-index-quote" hidden>
+          <span class="nav-index-name">NEPSE</span>
+          <span class="nav-index-value" id="nav-index-value">—</span>
+          <span class="nav-index-change" id="nav-index-change"></span>
+        </span>
       </a>
 
       <div class="topbar-end">
@@ -151,7 +148,7 @@
           <button type="button" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
           <button type="button" data-theme-choice="system" title="Match my device" aria-label="Match my device"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
         </div>
-        {% if current_user %}
+        {% if signed_in %}
         <a class="icon-btn topbar-alerts" href="{{ url_for('acct.alerts_page') }}" title="Your alerts" aria-label="Your alerts">{{ icon('bell') }}</a>
         <div class="dropdown">
           <button class="user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
@@ -159,10 +156,10 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-end user-menu">
             <li><span class="dropdown-item-text user-menu-email">{{ current_user.email }}</span></li>
-            <li><a class="dropdown-item" href="{{ url_for('acct.watchlist_page') }}">{{ icon('star') }} Watchlist</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('acct.portfolio') }}">{{ icon('wallet') }} Portfolio</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('acct.alerts_page') }}">{{ icon('bell') }} Alerts</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('acct.profile') }}">{{ icon('user') }} Profile</a></li>
+            {% for c in NAV[-1].children %}
+            <li><a class="dropdown-item{% if ep == c.ep %} active{% endif %}" href="{{ c.url }}">{{ icon({'Watchlist': 'star', 'Portfolio': 'wallet', 'Alerts': 'bell'}[c.label]) }} {{ c.label }}</a></li>
+            {% endfor %}
+            <li><a class="dropdown-item{% if ep == 'acct.profile' %} active{% endif %}" href="{{ url_for('acct.profile') }}">{{ icon('user') }} Profile</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="{{ url_for('acct.logout') }}">
@@ -173,7 +170,7 @@
           </ul>
         </div>
         {% else %}
-        <a class="topbar-login" href="{{ url_for('acct.login', next=request.path) if ep not in ('acct.login','acct.register') else url_for('acct.login') }}">Log in</a>
+        <a class="topbar-login" href="{{ login_url }}">Log in</a>
         <a class="btn-signup" href="{{ url_for('acct.register') }}">Sign up</a>
         {% endif %}
       </div>
@@ -192,19 +189,27 @@
   </div>
 </div>
 
-<!-- Bottom tab bar (phones and tablets) -->
+<!-- Bottom bar (phones): the same five sections as the side rail -->
 <nav class="bottom-nav" aria-label="Main navigation">
-  <a class="{% if ep == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">{{ icon('home') }}<span>Home</span></a>
-  <a class="{% if ep == 'main.backtest' %}active{% endif %}" href="{{ url_for('main.backtest') }}">{{ icon('chart') }}<span>Results</span></a>
-  {% if current_user %}
-  <a class="{% if ep == 'acct.watchlist_page' %}active{% endif %}" href="{{ url_for('acct.watchlist_page') }}">{{ icon('star') }}<span>Watchlist</span></a>
-  <a class="{% if ep == 'acct.portfolio' %}active{% endif %}" href="{{ url_for('acct.portfolio') }}">{{ icon('wallet') }}<span>Portfolio</span></a>
-  <a class="{% if ep == 'acct.profile' %}active{% endif %}" href="{{ url_for('acct.profile') }}">{{ icon('user') }}<span>Profile</span></a>
-  {% else %}
-  <a class="{% if ep == 'acct.login' %}active{% endif %}" href="{{ url_for('acct.login', next=request.path) if ep not in ('acct.login','acct.register') else url_for('acct.login') }}">{{ icon('login') }}<span>Log in</span></a>
-  <a class="{% if ep == 'acct.register' %}active{% endif %}" href="{{ url_for('acct.register') }}">{{ icon('plus') }}<span>Sign up</span></a>
-  {% endif %}
+  {% for s in NAV %}
+  {% set on = ep in s.match %}
+  <a class="{% if on %}active{% endif %}" href="{{ s.url if (s.key != 'my' or signed_in) else login_url }}" {% if on %}aria-current="page"{% endif %}>{{ icon(s.icon) }}<span>{{ s.label }}</span></a>
+  {% endfor %}
 </nav>
+
+{#- Page list for the search palette, from the same NAV list -#}
+<script type="application/json" id="nav-pages">{{ ([{"label": "Market overview", "url": url_for('main.dashboard'), "keys": "home dashboard market today index breadth"},
+  {"label": "Daily report", "url": url_for('main.market_report'), "keys": "report session summary archive"},
+  {"label": "Stock screener", "url": url_for('main.screener_page'), "keys": "screener filter scan stocks rsi momentum"},
+  {"label": "Compare stocks", "url": url_for('main.compare_page'), "keys": "compare versus"},
+  {"label": "News and announcements", "url": url_for('main.news_page'), "keys": "news announcements dividend agm results"},
+  {"label": "Signals and testing", "url": url_for('main.backtest'), "keys": "signals backtest results models reliability accuracy"},
+  {"label": "Watchlist", "url": url_for('acct.watchlist_page'), "keys": "watchlist follow my nepse"},
+  {"label": "Portfolio", "url": url_for('acct.portfolio'), "keys": "portfolio holdings profit loss my nepse"},
+  {"label": "Alerts", "url": url_for('acct.alerts_page'), "keys": "alerts email notify my nepse"},
+  {"label": "Profile", "url": url_for('acct.profile'), "keys": "profile account password settings"},
+  {"label": "Privacy", "url": url_for('main.privacy'), "keys": "privacy data"},
+  {"label": "Terms", "url": url_for('main.terms'), "keys": "terms"}]) | tojson }}</script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>

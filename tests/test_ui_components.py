@@ -99,8 +99,33 @@ def test_dashboard_keeps_every_section_and_hook(client):
         assert absent not in html, absent
 
 
-def test_sidebar_groups_and_market_status(client):
+def _section_labels(html, start_marker, end_marker):
+    import re
+    part = html[html.index(start_marker):]
+    part = part[:part.index(end_marker)]
+    return re.findall(r'<span(?: class="side-text")?>(Market|Stocks|News|Signals|My NEPSE)</span>', part)
+
+
+@pytest.mark.parametrize("path", ["/", "/news", "/screener", "/backtest", "/login"])
+def test_rail_and_bottom_bar_list_the_same_five_sections(client, path):
+    html = client.get(path).get_data(as_text=True)
+    five = ["Market", "Stocks", "News", "Signals", "My NEPSE"]
+    assert _section_labels(html, 'class="sidebar"', "</aside>") == five
+    assert _section_labels(html, 'class="bottom-nav"', "</nav>") == five
+    # the session line is on every page, and the scrolling ticker is gone
+    assert 'id="nav-index-status"' in html and "ticker-strip" not in html
+    # the search palette knows the pages
+    assert 'id="nav-pages"' in html and "Signals and testing" in html
+
+
+def test_current_section_is_marked(client):
+    html = client.get("/screener").get_data(as_text=True)
+    rail = html[html.index('class="sidebar"'):html.index("</aside>")]
+    assert 'class="side-sublink active" href="/screener" aria-current="page"' in rail
+    bar = html[html.index('class="bottom-nav"'):]
+    assert 'class="active" href="/screener"' in bar
+
+
+def test_shell_stylesheets_load_after_legacy(client):
     html = client.get("/").get_data(as_text=True)
-    for label in ('>Market<', '>Research<', '>About<', 'id="nav-index-status"', 'nav-search-kbd'):
-        assert label in html, label
     assert "css/layout.css" in html and html.index("css/legacy.css") < html.index("css/layout.css")

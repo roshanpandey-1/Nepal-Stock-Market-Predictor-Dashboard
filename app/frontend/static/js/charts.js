@@ -745,33 +745,63 @@ function _layoutIndicesRow() {
 // Shown on every page (not just the dashboard), so it polls /api/live on
 // its own rather than piggybacking only on the dashboard's live panel.
 
+// 24-hour Nepal time, e.g. "13:42"
+function _npt24(unixSeconds) {
+  try {
+    return new Date(unixSeconds * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  } catch (e) { return ""; }
+}
+function _nptDay(unixSeconds) {
+  try {
+    return new Date(unixSeconds * 1000).toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu", day: "numeric", month: "short" });
+  } catch (e) { return ""; }
+}
+
+// Session line in the top bar, on every page:
+//   "Open · 13:42 NPT · refreshed 13:41"  /  "Closed · 26 Nov · 15:00 NPT"
+// The closing time is the last intraday point NEPSE published, not an assumed 15:00.
+function _sessionText(data) {
+  if (!data || !data.available) return "Live data unavailable";
+  const fetched = data.fetched_at ? Date.parse(data.fetched_at) / 1000 : null;
+  const hist = Array.isArray(data.index_history) ? data.index_history : [];
+  const last = hist.length ? hist[hist.length - 1].t : null;
+  if (data.stale) return fetched ? `Delayed · refreshed ${_npt24(fetched)} NPT` : "Delayed";
+  if (data.market_open === true) {
+    const now = Date.now() / 1000;
+    return `Open · ${_npt24(now)} NPT` + (fetched ? ` · refreshed ${_npt24(fetched)}` : "");
+  }
+  if (data.market_open === false) {
+    return last ? `Closed · ${_nptDay(last)} · ${_npt24(last)} NPT` : "Closed";
+  }
+  return fetched ? `Live · refreshed ${_npt24(fetched)} NPT` : "Live";
+}
+
 function _renderNavIndex(data) {
   const wrap = document.getElementById("nav-index");
   if (!wrap) return;
+  const status = document.getElementById("nav-index-status");
+  const quote = document.getElementById("nav-index-quote");
+  const dot = document.getElementById("nav-index-dot");
+  if (status) status.textContent = _sessionText(data);
+  if (dot) dot.className = "nav-index-dot " + (data && data.available && data.market_open && !data.stale ? "on" : "off");
   if (!data || !data.available || !data.index) {
-    wrap.style.display = "none";
+    wrap.className = "nav-index session-status";
+    if (quote) quote.hidden = true;
     return;
   }
-  wrap.style.display = "";
   const idx = data.index;
   const up = (idx.change_pct ?? 0) >= 0;
   const sign = up ? "+" : "−";
   const arrow = up ? "▲" : "▼";
-  wrap.className = "nav-index " + (up ? "pos" : "neg");
-  const dot = document.getElementById("nav-index-dot");
-  if (dot) dot.className = "nav-index-dot " + (data.market_open ? "on" : "off");
-  const status = document.getElementById("nav-index-status");
-  if (status) {
-    status.textContent = data.stale ? "Delayed" : data.market_open === true ? "Market open"
-      : data.market_open === false ? "Market closed" : "Live";
-  }
+  wrap.className = "nav-index session-status " + (up ? "pos" : "neg");
+  if (quote) quote.hidden = false;
   const valueEl = document.getElementById("nav-index-value");
   if (valueEl) valueEl.textContent = _px(idx.value);
   const chgEl = document.getElementById("nav-index-change");
   if (chgEl) {
     const chg = idx.change == null ? "" : `${sign}${_px(Math.abs(idx.change))}`;
     const pct = idx.change_pct == null ? "" : `${arrow} ${sign}${Math.abs(idx.change_pct).toFixed(2)}%`;
-    // two parts so narrow laptop widths can drop the points and keep the %
+    // two parts so narrow widths can drop the points and keep the %
     chgEl.textContent = "";
     if (chg) { const s1 = document.createElement("span"); s1.className = "nav-index-pts"; s1.textContent = chg; chgEl.append(s1, " "); }
     if (pct) { const s2 = document.createElement("span"); s2.textContent = pct; chgEl.append(s2); }
@@ -788,7 +818,7 @@ async function _pollNavIndex() {
     const res = await fetch("/api/live");
     _renderNavIndex(await res.json());
   } catch (e) {
-    wrap.style.display = "none";
+    _renderNavIndex(null);
   }
 }
 
@@ -1368,6 +1398,18 @@ function attachTickerSearch(input, box, opts = {}) {
     active = -1;
   };
 
+  const pageItem = (r, i, q) => `
+    <div class="nav-search-item is-page${i === active ? " active" : ""}" role="option" id="${box.id || "ts"}-opt-${i}"
+         aria-selected="${i === active}" data-index="${i}">
+      <span class="sym">Go to</span>
+      <span class="nm">${_highlight(r.label, q)}</span>
+    </div>`;
+  const pagesFor = (q) => {
+    if (!opts.pages || !q) return [];
+    const needle = q.toLowerCase();
+    return opts.pages.filter(p => p.label.toLowerCase().includes(needle) ||
+      (p.keys || "").split(/\s+/).some(k => k.startsWith(needle))).slice(0, 4).map(p => ({ page: p.url, label: p.label }));
+  };
   const item = (r, i, q, extra = "") => `
     <div class="nav-search-item${i === active ? " active" : ""}" role="option" id="${box.id || "ts"}-opt-${i}"
          aria-selected="${i === active}" data-index="${i}">
@@ -1416,17 +1458,24 @@ function attachTickerSearch(input, box, opts = {}) {
     const my = ++seq;
     await _loadTickerIndex();
     if (my !== seq) return;
-    rows = _matchTickers(q);
+    const tickers = _matchTickers(q);
+    const pages = pagesFor(q);
+    rows = tickers.concat(pages);
     active = rows.length ? 0 : -1;   // Enter picks the best match
-    box.innerHTML = rows.length
-      ? rows.map((r, i) => item(r, i, q)).join("")
-      : `<div class="ts-empty">No symbol or company matches “${_escapeHTML(q)}”.</div>`;
+    let html = "";
+    if (tickers.length) html += tickers.map((r, i) => item(r, i, q)).join("");
+    if (pages.length) {
+      html += `<div class="ts-head"><span>Pages</span></div>`;
+      html += pages.map((r, i) => pageItem(r, tickers.length + i, q)).join("");
+    }
+    box.innerHTML = html || `<div class="ts-empty">No stock, company or page matches “${_escapeHTML(q)}”.</div>`;
     open();
     paintActive();
   }
 
   function pick(row) {
     if (!row) return;
+    if (row.page) { close(); window.location = row.page; return; }
     if (opts.record) _recordSearch(row);
     close();
     if (opts.onPick) opts.onPick(row);
@@ -1482,13 +1531,18 @@ function wireNavSearch() {
   const input = document.getElementById("nav-search-input");
   const box = document.getElementById("nav-search-results");
   if (!form || !input || !box) return;
-  attachTickerSearch(input, box, { showHistory: true, record: true, onPick: (r) => _gotoTicker(r.t) });
+  let pages = [];
+  try { pages = JSON.parse((document.getElementById("nav-pages") || {}).textContent || "[]"); } catch (e) { pages = []; }
+  attachTickerSearch(input, box, { showHistory: true, record: true, pages, onPick: (r) => _gotoTicker(r.t) });
   form.addEventListener("submit", async (e) => {
     // Enter with the list closed (or no match): best effort
     e.preventDefault();
     await _loadTickerIndex();
     const best = _matchTickers(input.value)[0];
+    const q = input.value.trim().toLowerCase();
+    const page = q && pages.find(p => p.label.toLowerCase().includes(q));
     if (best) { _recordSearch(best); _gotoTicker(best.t); }
+    else if (page) window.location = page.url;
     else if (input.value.trim()) _gotoTicker(input.value.trim().toUpperCase());
   });
 }
