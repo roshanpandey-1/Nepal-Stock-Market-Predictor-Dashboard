@@ -69,3 +69,38 @@ def test_tokens_cover_both_themes():
     assert ':root[data-theme="dark"]' in t and "prefers-color-scheme: dark" in t
     for legacy_name in ("--accent", "--green", "--red", "--amber", "--border", "--card-bg", "--text-dim"):
         assert f"{legacy_name}:" in t, legacy_name
+
+
+# ---------------- the dashboard page itself ----------------
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "t.db"))
+    monkeypatch.setenv("SECRET_KEY", "test-secret")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    from app import create_app
+    app = create_app()
+    app.config["TESTING"] = True
+    with app.test_client() as c:
+        yield c
+
+
+def test_dashboard_keeps_every_section_and_hook(client):
+    html = client.get("/").get_data(as_text=True)
+    # hooks charts.js and dashboard.js fill from /api/live, /api/news and /api/me/portfolio
+    for hook in ('id="live-panel"', 'id="indices-strip"', 'id="live-status"', 'id="live-body"',
+                 'id="live-index-chart"', 'id="gainers-body"', 'id="losers-body"', 'id="subindex-panel"',
+                 'id="turnover-panel"', 'id="active-tabs"', 'id="breadth-modal"', 'id="dash-news"',
+                 'id="pf-card"', 'id="quick-search"', "js/dashboard.js", "css/dashboard.css"):
+        assert hook in html, hook
+    # model reliability and limitations are still on the home page
+    assert "Sector models" in html and "Treat every signal as an experiment" in html
+    # nothing on the page claims figures the site doesn't have
+    for absent in ("Market Cap", "Transactions", "1W", "Good Morning, Investor"):
+        assert absent not in html, absent
+
+
+def test_sidebar_groups_and_market_status(client):
+    html = client.get("/").get_data(as_text=True)
+    for label in ('>Market<', '>Research<', '>About<', 'id="nav-index-status"', 'nav-search-kbd'):
+        assert label in html, label
+    assert "css/layout.css" in html and html.index("css/legacy.css") < html.index("css/layout.css")

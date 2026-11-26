@@ -22,6 +22,11 @@ function _computeChartColors() {
   };
 }
 
+function _rgbTriplet(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || "").trim());
+  return m ? [m[1], m[2], m[3]].map(h => parseInt(h, 16)).join(",") : "61,71,184";
+}
+
 function _hexToRgba(hex, alpha) {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!m) return `rgba(239,68,68,${alpha})`; // fallback: --red default
@@ -363,15 +368,52 @@ const LIVE_POLL_MS = 60000;
 
 function _liveBreadth(b) {
   if (!b) return "";
-  // Each pill opens a pop-up listing the scrips behind its number.
+  const adv = +b.advancing || 0, dec = +b.declining || 0, unc = +b.unchanged || 0;
+  const total = b.total != null ? +b.total : adv + dec + unc;
+  const sum = adv + dec + unc;
+  const C = 2 * Math.PI * 44;
+  let off = 0;
+  const seg = (n, cls) => {
+    if (!sum || !n) return "";
+    const len = (n / sum) * C;
+    const out = `<circle class="${cls}" cx="50" cy="50" r="44" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"></circle>`;
+    off += len;
+    return out;
+  };
+  // Each row opens a pop-up listing the scrips behind its number.
   const pill = (cls, bucket, n, label) =>
-    `<button type="button" class="breadth-pill ${cls}" data-bucket="${bucket}"
-       title="Show the ${label.toLowerCase()} list"><span class="n">${n}</span>${label}</button>`;
-  return `<div class="breadth-row mt-2">
-    ${pill("adv", "advancing", b.advancing, "Advancing")}
-    ${pill("dec", "declining", b.declining, "Declining")}
-    ${pill("unc", "unchanged", b.unchanged, "Unchanged")}
-  </div>`;
+    `<button type="button" class="breadth-pill ${cls}" data-bucket="${bucket}" title="Show the ${label.toLowerCase()} stocks">
+       <span class="dot" aria-hidden="true"></span>${label}<span class="n">${n}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  return `<div class="breadth-wrap">
+    <div class="breadth-donut" role="img" aria-label="${adv} advancing, ${dec} declining, ${unc} unchanged">
+      <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"></circle>${seg(adv, "seg-adv")}${seg(dec, "seg-dec")}${seg(unc, "seg-unc")}</svg>
+      <div class="breadth-total"><b>${total}</b><span>stocks</span></div>
+    </div>
+    <div class="breadth-legend">
+      ${pill("adv", "advancing", adv, "Advancing")}
+      ${pill("dec", "declining", dec, "Declining")}
+      ${pill("unc", "unchanged", unc, "Unchanged")}
+    </div>
+  </div>
+  ${adv && dec ? `<div class="breadth-ratio">Advance–decline ratio <b>${(adv / dec).toFixed(2)}</b>
+    <span class="basis-chip basis-calculated" title="Advancing divided by declining, from the counts above">Calculated</span>
+    <span>${adv >= dec ? `${(adv / dec).toFixed(1)} rose for every one that fell` : `${(dec / adv).toFixed(1)} fell for every one that rose`}</span></div>` : ""}
+  <p class="breadth-hint">Select a group to list its stocks.</p>`;
+}
+
+// Signed change with an arrow, so direction never depends on colour alone.
+// Same markup as the ui.change() Jinja macro.
+function _chgHTML(pct, pts) {
+  if (pct == null || isNaN(pct)) return `<span class="chg chg-flat">—</span>`;
+  pct = Number(pct);
+  const k = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+  const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+  const arrow = k === "up" ? `<span class="arrow" aria-hidden="true">▲</span>`
+    : k === "down" ? `<span class="arrow" aria-hidden="true">▼</span>` : "";
+  const head = pts == null || isNaN(pts) ? "" : `${sign}${_px(Math.abs(Number(pts)))} (`;
+  const tail = head ? ")" : "";
+  const word = k === "up" ? "up" : k === "down" ? "down" : "unchanged";
+  return `<span class="chg chg-${k}">${arrow}${head}${sign}${Math.abs(pct).toFixed(2)}%${tail}<span class="visually-hidden"> ${word}</span></span>`;
 }
 
 // --- Breadth pop-up (Advancing / Declining / Unchanged lists) ----------------
@@ -499,22 +541,57 @@ function _initBreadthModal() {
   }
 }
 
-function _renderIndicesStrip(rows) {
+const _IDX_ORDER = ["NEPSE Index", "Sensitive Index", "Float Index", "Sensitive Float Index"];
+
+function _sessionSeries(raw) {
+  if (!raw || raw.length < 2) return null;
+  const win = _sessionWindow(raw[raw.length - 1].t);
+  const inSession = raw.filter(p => p.t >= win.open && p.t <= win.close);
+  return _trimTrailingFlat(inSession.length >= 2 ? inSession : raw);
+}
+
+// Tiny intraday line for the NEPSE card, drawn from the same real points as the big chart.
+function _sparkSVG(series, prevClose, dir) {
+  if (!series || series.length < 2) return "";
+  const vals = series.map(p => p.v).concat(prevClose != null ? [prevClose] : []);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const t0 = series[0].t, t1 = series[series.length - 1].t, tw = t1 - t0 || 1;
+  const X = t => ((t - t0) / tw * 100).toFixed(2);
+  const Y = v => (38 - (v - lo) / span * 36).toFixed(2);
+  const line = series.map((p, i) => `${i ? "L" : "M"}${X(p.t)} ${Y(p.v)}`).join(" ");
+  const ref = prevClose != null ? `<line x1="0" x2="100" y1="${Y(prevClose)}" y2="${Y(prevClose)}"></line>` : "";
+  return `<svg class="idx-spark ${dir}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+    <path class="area" d="${line} L100 40 L0 40 Z"></path>${ref}<path class="line" d="${line}"></path></svg>`;
+}
+
+function _renderIndicesStrip(rows, data) {
   const wrap = document.getElementById("indices-strip");
   if (!wrap) return;
-  if (!rows || !rows.length) {
-    wrap.innerHTML = "";
+  const byName = {};
+  (rows || []).forEach(r => { byName[r.name] = r; });
+  if (data && data.index && !byName[data.index.name]) byName[data.index.name] = data.index;
+  const names = _IDX_ORDER.filter(n => byName[n]).concat(Object.keys(byName).filter(n => !_IDX_ORDER.includes(n)));
+  if (!names.length) {
+    wrap.innerHTML = _IDX_ORDER.map((n, i) => `<div class="idx-card${i ? "" : " idx-card--lead"}">
+      <div class="idx-name">${n}</div><div class="idx-value">—</div>
+      <div class="idx-meta text-dim">Live data unavailable</div></div>`).join("");
     return;
   }
-  wrap.innerHTML = rows.map(r => {
-    const up = (r.change_pct ?? 0) >= 0;
-    const cls = up ? "pos" : "neg";
-    const sign = up ? "+" : "";
-    const pct = r.change_pct == null ? "—" : `${sign}${r.change_pct}%`;
-    return `<div class="index-chip">
-      <span class="name">${r.name.replace(/\s*Index$/i, "")}</span>
-      <span class="value">${r.value}</span>
-      <span class="${cls}">${pct}</span>
+  wrap.innerHTML = names.slice(0, 4).map((n, i) => {
+    const r = byName[n];
+    const isNepse = n === "NEPSE Index" && data && data.index;
+    const pts = isNepse ? data.index.change : null;
+    const dir = r.change_pct > 0 ? "up" : r.change_pct < 0 ? "down" : "";
+    let spark = "";
+    if (isNepse) {
+      const prev = data.index.value != null && data.index.change != null ? data.index.value - data.index.change : null;
+      spark = _sparkSVG(_sessionSeries(data.index_history), prev, dir || "up");
+    }
+    return `<div class="idx-card${i ? "" : " idx-card--lead"} ${dir}">
+      <div class="idx-name">${_escapeHTML(n)}</div>
+      <div class="idx-value">${_px(r.value)}</div>
+      <div class="idx-meta">${_chgHTML(r.change_pct, pts)}</div>
+      ${spark}
     </div>`;
   }).join("");
 }
@@ -529,10 +606,15 @@ function _renderTopTurnover(rows, volumeRows) {
   _mostActive.turnover = rows || [];
   _mostActive.volume = volumeRows || [];
   if (!_mostActive.turnover.length && !_mostActive.volume.length) {
-    panel.style.display = "none";
+    // keep the last session's table when the page was rendered with one
+    if (!panel.dataset.fallback) panel.style.display = "none";
     return;
   }
   panel.style.display = "";
+  const tabs = document.getElementById("active-tabs");
+  if (tabs) tabs.hidden = false;
+  const note = document.getElementById("active-note");
+  if (note) note.textContent = "Today's top 10 by money traded (turnover) or by shares traded (volume), live from NEPSE.";
   _wireMostActiveTabs();
   _drawMostActive();
 }
@@ -576,75 +658,73 @@ function _drawMostActive() {
       return `<tr>
         <td class="text-dim">${i + 1}</td>
         <td${title}><a href="/stock/${encodeURIComponent(r.ticker)}">${_escapeHTML(r.ticker)}</a></td>
-        <td class="num">${r.ltp ?? "—"}</td>
-        <td class="num ${cls}">${pct}</td>
+        <td class="num">${_px(r.ltp)}</td>
+        <td class="num">${_chgHTML(r.change_pct)}</td>
         <td class="num">${metric}</td>
       </tr>`;
     }).join("")}</tbody>
   </table></div>`;
 }
 
+const _LIVE_UNAVAILABLE = "Live NEPSE data isn't reachable right now. The tables below show the last completed session.";
+
 function renderLiveMarket(data) {
   const statusEl = document.getElementById("live-status");
   const bodyEl = document.getElementById("live-body");
   if (!statusEl || !bodyEl) return;
+  const asof = document.getElementById("breadth-asof");
+  const fig = document.getElementById("chart-figure");
 
   if (!data || !data.available) {
-    statusEl.textContent = "unavailable";
+    statusEl.textContent = "Unavailable";
     statusEl.className = "live-badge off";
-    bodyEl.innerHTML = `<span class="text-dim">${
-      (data && data.reason) || "Live data unavailable."
-    }</span>`;
+    bodyEl.innerHTML = `<p class="text-dim mb-0">Live breadth isn't available right now.</p>`;
+    if (asof) asof.textContent = "";
+    if (fig) fig.innerHTML = "";
     const wrap = document.getElementById("live-chart-wrap");
     if (wrap) wrap.style.display = "none";
-    const sub = document.getElementById("subindex-panel");
-    if (sub) sub.style.display = "none";
-    const turnover = document.getElementById("turnover-panel");
-    if (turnover) turnover.style.display = "none";
-    _renderIndicesStrip(null);
+    const empty = document.getElementById("live-chart-empty");
+    if (empty) { empty.style.display = ""; empty.innerHTML = `<p>${_LIVE_UNAVAILABLE}</p>`; }
+    renderSubIndices(null);
+    _renderTopTurnover(null, null);
+    _renderIndicesStrip(null, null);
+    _renderNavIndex(data);
     return;
   }
 
   if (data.stale) {
-    statusEl.textContent = "stale";
+    statusEl.textContent = "Delayed";
     statusEl.className = "live-badge stale";
   } else if (data.market_open === true) {
-    statusEl.textContent = "market open";
+    statusEl.textContent = "Market open";
     statusEl.className = "live-badge on";
   } else if (data.market_open === false) {
-    statusEl.textContent = "market closed";
+    statusEl.textContent = "Market closed";
     statusEl.className = "live-badge off";
   } else {
-    statusEl.textContent = "live";
+    statusEl.textContent = "Live";
     statusEl.className = "live-badge on";
   }
 
-  let html = "";
-
-  // The indices strip already carries a NEPSE chip, so only show this big
-  // line as a fallback when the strip has nothing (avoids a duplicate).
-  const stripHasIndex = Array.isArray(data.all_indices) && data.all_indices.length > 0;
-  if (data.index && !stripHasIndex) {
-    const cls = (data.index.change_pct ?? 0) >= 0 ? "pos" : "neg";
-    const sign = (data.index.change_pct ?? 0) >= 0 ? "+" : "";
-    const chg = data.index.change_pct == null
-      ? "" : ` <span class="${cls}">${sign}${data.index.change_pct}%</span>`;
-    html += `<div class="live-index">
-      <span class="live-index-name">${data.index.name}</span>
-      <span class="live-index-value">${data.index.value}</span>${chg}
-    </div>`;
+  const when = data.fetched_at ? _nptTime(Date.parse(data.fetched_at) / 1000) + " NPT" : "";
+  if (asof) asof.textContent = when ? `As of ${when}` : "";
+  if (fig) {
+    fig.innerHTML = data.index
+      ? `<span class="v">${_px(data.index.value)}</span>${_chgHTML(data.index.change_pct, data.index.change)}${when ? `<span class="t">As of ${when}</span>` : ""}`
+      : "";
   }
 
-  html += _liveBreadth(data.breadth);
-
-  if (!html) html = `<span class="text-dim">No live data to show right now.</span>`;
-  bodyEl.innerHTML = html;
+  bodyEl.innerHTML = _liveBreadth(data.breadth) || `<p class="text-dim mb-0">No breadth figures yet today.</p>`;
 
   renderLiveIndexChart(data.index_history, data.index);
   renderSubIndices(data.subindices);
-  _renderIndicesStrip(data.all_indices);
+  const secSrc = document.getElementById("sector-source");
+  if (secSrc && data.subindices && data.subindices.length) {
+    secSrc.textContent = _sourceLabel(data);
+    secSrc.className = "src-badge " + (data.stale ? "stale" : data.market_open === false ? "" : "live");
+  }
+  _renderIndicesStrip(data.all_indices, data);
   _renderTopTurnover(data.top_turnover, data.top_volume);
-  _layoutIndicesRow();
   _renderNavIndex(data);
 }
 
@@ -675,17 +755,22 @@ function _renderNavIndex(data) {
   wrap.style.display = "";
   const idx = data.index;
   const up = (idx.change_pct ?? 0) >= 0;
-  const sign = up ? "+" : "";
+  const sign = up ? "+" : "−";
   const arrow = up ? "▲" : "▼";
   wrap.className = "nav-index " + (up ? "pos" : "neg");
   const dot = document.getElementById("nav-index-dot");
   if (dot) dot.className = "nav-index-dot " + (data.market_open ? "on" : "off");
+  const status = document.getElementById("nav-index-status");
+  if (status) {
+    status.textContent = data.stale ? "Delayed" : data.market_open === true ? "Market open"
+      : data.market_open === false ? "Market closed" : "Live";
+  }
   const valueEl = document.getElementById("nav-index-value");
-  if (valueEl) valueEl.textContent = idx.value;
+  if (valueEl) valueEl.textContent = _px(idx.value);
   const chgEl = document.getElementById("nav-index-change");
   if (chgEl) {
-    const chg = idx.change == null ? "" : `${sign}${idx.change}`;
-    const pct = idx.change_pct == null ? "" : `${arrow} ${sign}${idx.change_pct}%`;
+    const chg = idx.change == null ? "" : `${sign}${_px(Math.abs(idx.change))}`;
+    const pct = idx.change_pct == null ? "" : `${arrow} ${sign}${Math.abs(idx.change_pct).toFixed(2)}%`;
     // two parts so narrow laptop widths can drop the points and keep the %
     chgEl.textContent = "";
     if (chg) { const s1 = document.createElement("span"); s1.className = "nav-index-pts"; s1.textContent = chg; chgEl.append(s1, " "); }
@@ -727,17 +812,13 @@ function _sourceLabel(data) {
   return "live";
 }
 
-function _moverRowHTML(m, positive) {
-  const pct = m.change_pct;
-  const cls = (pct ?? 0) >= 0 ? "pos" : "neg";
-  const sign = (pct ?? 0) >= 0 ? "+" : "";
-  const shown = pct == null ? "—" : `${sign}${Number(pct).toFixed(2)}%`;
-  const title = m.name ? ` title="${m.name.replace(/"/g, "&quot;")}"` : "";
+function _moverRowHTML(m) {
+  const title = m.name ? ` title="${_escapeHTML(m.name)}"` : "";
   // .num right-aligns the numbers under their right-aligned column headers
   return `<tr>
-    <td${title}><a href="/stock/${encodeURIComponent(m.ticker)}">${m.ticker}</a></td>
-    <td class="num">${m.ltp ?? "—"}</td>
-    <td class="num ${cls}">${shown}</td>
+    <td${title}><a href="/stock/${encodeURIComponent(m.ticker)}">${_escapeHTML(m.ticker)}</a></td>
+    <td class="num">${_px(m.ltp)}</td>
+    <td class="num">${_chgHTML(m.change_pct)}</td>
   </tr>`;
 }
 
@@ -782,15 +863,17 @@ function updateEodSectionsFromLive(data) {
 }
 
 async function loadLiveMarket() {
+  let data = null;
   try {
     const resp = await fetch("/api/live");
-    const data = await resp.json();
+    data = await resp.json();
     renderLiveMarket(data);
     updateEodSectionsFromLive(data);
   } catch (e) {
     console.error("Live market fetch failed", e);
     renderLiveMarket(null);
   }
+  try { document.dispatchEvent(new CustomEvent("nepse:live", { detail: data })); } catch (e) { /* old browsers */ }
 }
 
 function initLiveMarket() {
@@ -842,7 +925,7 @@ const _liveRefPlugin = {
   afterDatasetsDraw(chart, _args, opts) {
     const { ctx, chartArea, scales: { y } } = chart;
     if (!y) return;
-    const font = "600 11px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+    const font = "600 11px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
     const tag = (value, bg, fg, dash) => {
       if (!Number.isFinite(value)) return;
       const py = y.getPixelForValue(value);
@@ -907,10 +990,13 @@ function renderLiveIndexChart(rawSeries, indexInfo) {
   const ctx = document.getElementById("live-index-chart");
   if (!wrap || !ctx) return;
 
+  const empty = document.getElementById("live-chart-empty");
   if (!rawSeries || rawSeries.length < 2) {
     wrap.style.display = "none";
+    if (empty) { empty.style.display = ""; empty.innerHTML = `<p>No intraday points yet today. The chart starts when the session opens at 11:00 NPT.</p>`; }
     return;
   }
+  if (empty) empty.style.display = "none";
   const win = _sessionWindow(rawSeries[rawSeries.length - 1].t);
   // drop pre-open / after-close ticks so the curve lives inside 11 AM - 3 PM
   const inSession = rawSeries.filter(p => p.t >= win.open && p.t <= win.close);
@@ -922,7 +1008,7 @@ function renderLiveIndexChart(rawSeries, indexInfo) {
     ? indexInfo.change_pct < 0
     : series[series.length - 1].v < series[0].v;
   const line = down ? CHART_COLORS.red : CHART_COLORS.green;
-  const rgb = down ? "220,38,38" : "22,163,74";
+  const rgb = _rgbTriplet(line);
   const prevClose = (indexInfo && indexInfo.value != null && indexInfo.change != null)
     ? indexInfo.value - indexInfo.change : null;
 
@@ -1112,29 +1198,26 @@ function renderSubIndices(rows) {
   if (!panel || !body) return;
 
   if (!rows || !rows.length) {
-    panel.style.display = "none";
+    // keep the last session's sector medians when the page was rendered with them
+    if (!panel.dataset.fallback) panel.style.display = "none";
     return;
   }
   panel.style.display = "";
-
-  body.innerHTML = `<table class="data-table">
-    <thead><tr><th>Sector</th><th>Index</th><th>Change</th></tr></thead>
-    <tbody>${rows.map(r => {
-      const up = (r.change_pct ?? 0) >= 0;
-      const cls = up ? "pos" : "neg";
-      const sign = up ? "+" : "";
-      const pct = r.change_pct == null ? "—" : `${sign}${r.change_pct}%`;
-      const pts = r.change == null ? "" : ` <span class="text-dim pts">(${sign}${r.change})</span>`;
-      const dot = r.model_sector
-        ? `<span class="model-dot" title="Modeled sector: ${r.model_sector}"></span>`
-        : "";
-      return `<tr>
-        <td>${dot}${r.name}</td>
-        <td>${r.value}</td>
-        <td class="${cls}">${pct}${pts}</td>
-      </tr>`;
-    }).join("")}</tbody>
-  </table>`;
+  const short = n => String(n).replace(/\s*(Sub)?Index$/i, "").replace(/\s+And\s+/g, " & ");
+  body.innerHTML = `<div class="sec-grid">${rows.map(r => {
+    const pct = r.change_pct;
+    const k = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+    const sign = (r.change ?? 0) > 0 ? "+" : (r.change ?? 0) < 0 ? "−" : "";
+    const tip = `${r.name}: ${_px(r.value)}${r.change == null ? "" : ` (${sign}${_px(Math.abs(r.change))} points)`}` +
+      (r.model_sector ? `. This site has a ${r.model_sector} model.` : "");
+    const dot = r.model_sector ? `<span class="model-dot" aria-label="Modelled sector"></span>` : "";
+    return `<div class="sec-tile ${k}" title="${_escapeHTML(tip)}">${dot}
+      <span class="sec-name">${_escapeHTML(short(r.name))}</span>
+      ${_chgHTML(pct)}
+      <span class="sec-val">${_px(r.value)}</span>
+    </div>`;
+  }).join("")}</div>
+  <p class="panel-foot">NEPSE's live sector sub-indices. <span class="model-dot" aria-hidden="true"></span> marks sectors with a model on this site.</p>`;
 }
 
 // --- Ticker search (navbar, watchlist, portfolio) ------------------------------
@@ -1634,3 +1717,15 @@ function initExplain() {
     }
   });
 }
+
+// --- Keyboard shortcut: Ctrl/Cmd + K (or "/") focuses the stock search ---------
+document.addEventListener("keydown", (e) => {
+  const input = document.getElementById("nav-search-input");
+  if (!input) return;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") || (e.target && e.target.isContentEditable);
+  if (((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) || (e.key === "/" && !typing)) {
+    e.preventDefault();
+    input.focus();
+    input.select();
+  }
+});

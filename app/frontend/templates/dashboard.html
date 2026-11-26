@@ -1,178 +1,288 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Dashboard · NEPSE Intelligence{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">{% endblock %}
+
+{#- Money in NEPSE's own units: arba (1e9), crore (1e7), lakh (1e5). -#}
+{%- macro npr(v) -%}
+{%- if v is none -%}—
+{%- elif v >= 1e9 -%}Rs {{ "%.2f" | format(v / 1e9) }} arba
+{%- elif v >= 1e7 -%}Rs {{ "%.2f" | format(v / 1e7) }} crore
+{%- elif v >= 1e5 -%}Rs {{ "%.2f" | format(v / 1e5) }} lakh
+{%- else -%}Rs {{ "{:,.0f}".format(v) }}{%- endif -%}
+{%- endmacro -%}
+{%- macro shares(v) -%}
+{%- if v is none -%}—
+{%- elif v >= 1e7 -%}{{ "%.2f" | format(v / 1e7) }} crore
+{%- elif v >= 1e5 -%}{{ "%.2f" | format(v / 1e5) }} lakh
+{%- else -%}{{ "{:,.0f}".format(v) }}{%- endif -%}
+{%- endmacro -%}
+
 {% block content %}
+{% set rep = market_report %}
 
-<div class="page-head">
-  <div>
-    <div class="eyebrow">Market overview</div>
-    <h1>{% if current_user %}Welcome back, {{ current_user.display_name }}{% else %}Nepal stock market at a glance{% endif %}</h1>
-    <p class="page-sub">Live NEPSE prices and market breadth, plus what the sector models say about each stock, with honest notes on how far to trust them.</p>
+<section class="dash-hello">
+  <div class="dash-hello-text">
+    <h1 id="dash-greeting" data-name="{{ current_user.display_name if current_user else '' }}">Namaste{% if current_user %}, {{ current_user.display_name }}{% endif %}</h1>
+    <p class="dash-hello-sub" id="dash-hello-sub">Live NEPSE prices and breadth, the last session in numbers, and what the sector models say, with notes on how far to trust them.</p>
+    <nav class="dash-quick" aria-label="Shortcuts">
+      <button type="button" class="dash-quick-link" id="quick-search">Find a stock</button>
+      <a class="dash-quick-link" href="{{ url_for('acct.watchlist_page') }}">Watchlist</a>
+      <a class="dash-quick-link" href="{{ url_for('acct.portfolio') }}">Portfolio</a>
+      <a class="dash-quick-link" href="{{ url_for('main.backtest') }}">How the signals tested</a>
+    </nav>
   </div>
-</div>
+  <svg class="dash-ridge" viewBox="-20 20 680 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" focusable="false">
+    <path d="M0 170 L40 150 L70 158 L110 118 L140 130 L175 92 L200 104 L240 58 L262 72 L300 34 L322 48 L345 40 L380 78 L410 66 L450 104 L480 92 L520 126 L560 112 L600 140 L640 132" class="r0"/>
+    <path d="M-4 185 L36 165 L66 179 L106 133 L136 145 L171 113 L196 119 L236 73 L258 93 L296 49 L318 63 L341 61 L376 93 L406 81 L446 125 L476 107 L516 141 L556 133 L596 155 L636 147" class="r1"/>
+    <path d="M-20 200 L20 186 L50 188 L90 148 L120 166 L155 122 L180 134 L220 94 L242 102 L280 64 L302 84 L325 70 L360 108 L390 102 L430 134 L460 122 L500 162 L540 142 L580 170 L620 168" class="r2"/>
+    <path d="M-24 221 L16 195 L46 203 L86 169 L116 175 L151 137 L176 155 L216 103 L238 117 L276 85 L298 93 L321 85 L356 129 L386 111 L426 149 L456 143 L496 171 L536 157 L576 191 L616 177" class="r3"/>
+    <path d="M-40 230 L0 210 L30 224 L70 178 L100 190 L135 158 L160 164 L200 118 L222 138 L260 94 L282 108 L305 106 L340 138 L370 126 L410 170 L440 152 L480 186 L520 178 L560 200 L600 192" class="r4"/>
+  </svg>
+</section>
 
-<div class="quick-grid">
-  <button type="button" class="quick-card" id="quick-search">
-    <span class="quick-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-    <span><strong>Find a stock</strong><span class="desc">Prices, chart, model signal and 30-day range for any of {{ num_tickers }} stocks</span></span>
-  </button>
-  <a class="quick-card" href="{{ url_for('acct.watchlist_page') }}">
-    <span class="quick-ico amber"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>
-    <span><strong>Watchlist</strong><span class="desc">{% if current_user %}Stocks you follow, with live prices{% else %}Log in to follow stocks{% endif %}</span></span>
-  </a>
-  <a class="quick-card" href="{{ url_for('acct.portfolio') }}">
-    <span class="quick-ico green"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg></span>
-    <span><strong>Portfolio</strong><span class="desc">{% if current_user %}Your holdings valued at live prices{% else %}Log in to track your holdings{% endif %}</span></span>
-  </a>
-  <a class="quick-card" href="{{ url_for('main.backtest') }}">
-    <span class="quick-ico violet"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
-    <span><strong>Signal results</strong><span class="desc">How the Buy/Sell/Hold models were tested, and what they can't do</span></span>
-  </a>
-</div>
-
-<div class="row g-3 mb-3">
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile"><div class="label">Stocks tracked</div><div class="value">{{ num_tickers }}</div><div class="hint">Listed equities with full history</div></div>
+{# ---------- Indices ---------- #}
+<section id="live-panel" class="idx-grid" aria-label="NEPSE indices">
+  <div id="indices-strip" class="idx-grid-inner">
+    {% for name in ["NEPSE Index", "Sensitive Index", "Float Index", "Sensitive Float Index"] %}
+    <div class="idx-card{% if loop.first %} idx-card--lead{% endif %}">
+      <div class="idx-name">{{ name }}</div>
+      <div class="idx-value">—</div>
+      <div class="idx-meta"><span class="ui-skeleton w-60"></span></div>
+    </div>
+    {% endfor %}
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile"><div class="label">Sector models</div><div class="value">{{ num_sectors }}</div><div class="hint">11 LSTM · 1 XGBoost</div></div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile"><div class="label">Daily prices up to</div><div class="value" style="font-size:1.25rem;">{{ prices_as_of or '—' }}</div><div class="hint">Updated after each trading day</div></div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile"><div class="label">Models retrained</div><div class="value" style="font-size:1.25rem;">{{ models_retrained or '—' }}</div><div class="hint">Every Saturday, behind a quality check</div></div>
-  </div>
-</div>
+</section>
 
-{% if market_report %}
-<div class="card-panel report-card">
-  <div class="card-head">
-    <h3>Daily market report · {{ market_report.date }}</h3>
-    <a class="btn-ghost-sm" href="{{ url_for('main.market_report') }}">Full report →</a>
-  </div>
-  <ul class="report-headline">
-    {% for line in market_report.headline %}<li>{{ line }}</li>{% endfor %}
-  </ul>
-  <p class="text-dim report-scope">Generated by fixed rules after the session closed. {{ market_report.scope }}.</p>
-</div>
-{% endif %}
-
-<div class="card-panel" id="live-panel">
-  <div class="card-head">
-    <h3>Market now</h3>
-    <span class="live-badge" id="live-status">checking…</span>
-  </div>
-
-  <div id="indices-strip" class="indices-strip"></div>
-
-  <div id="live-body" class="text-dim" style="font-size:0.88rem;">
-    Loading live market data…
-  </div>
-
-  <div id="live-chart-wrap" style="display:none;">
-    <div class="chart-box"><canvas id="live-index-chart"></canvas></div>
-  </div>
-
-  <p class="text-dim mt-2" style="font-size:0.76rem; margin-bottom:0;">
-    Live intraday data from NEPSE, refreshed about once a minute. Click Advancing, Declining or Unchanged to see the stocks.
-    Live prices are for reference only; the model signals use completed daily prices.
-  </p>
-</div>
-
-<div class="row g-3 mb-3">
-  <div class="col-md-6">
-    <div class="card-panel h-100" style="margin-bottom:0;">
-      <div class="card-head"><h3>Top gainers <span class="src-badge" id="movers-source">last session</span></h3></div>
-      <div class="table-scroll">
-      <table class="data-table">
-        <thead><tr><th>Symbol</th><th class="num">LTP</th><th class="num">Change</th></tr></thead>
-        <tbody id="gainers-body">
-          {% for m in top_gainers %}
-          <tr>
-            <td><a href="{{ url_for('main.stock_detail', ticker=m.ticker) }}">{{ m.ticker }}</a></td>
-            <td class="num">{{ m.close }}</td>
-            <td class="num pos">+{{ m.change_pct }}%</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="3" class="text-dim">No data</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+{# ---------- Chart + breadth + portfolio ---------- #}
+<div class="dash-grid dash-grid--main">
+  <section class="card-panel dash-chart" aria-labelledby="chart-title">
+    <div class="card-head">
+      <div>
+        <h3 id="chart-title">NEPSE index today</h3>
+        <div class="dash-chart-figure" id="chart-figure"></div>
+      </div>
+      <div class="dash-chart-meta">
+        <span class="period-chip" title="The site keeps today's intraday points only">1D</span>
+        <span class="live-badge" id="live-status">Checking</span>
       </div>
     </div>
-  </div>
-  <div class="col-md-6">
-    <div class="card-panel h-100" style="margin-bottom:0;">
-      <div class="card-head"><h3>Top losers</h3></div>
-      <div class="table-scroll">
-      <table class="data-table">
-        <thead><tr><th>Symbol</th><th class="num">LTP</th><th class="num">Change</th></tr></thead>
-        <tbody id="losers-body">
-          {% for m in top_losers %}
-          <tr>
-            <td><a href="{{ url_for('main.stock_detail', ticker=m.ticker) }}">{{ m.ticker }}</a></td>
-            <td class="num">{{ m.close }}</td>
-            <td class="num neg">{{ m.change_pct }}%</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="3" class="text-dim">No data</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      </div>
+    <div id="live-chart-wrap" style="display:none;">
+      <div class="chart-box dash-chart-box"><canvas id="live-index-chart" aria-label="NEPSE index through today's session" role="img"></canvas></div>
     </div>
-  </div>
-</div>
+    <div id="live-chart-empty" class="dash-chart-empty">{{ ui.skeleton(4) }}</div>
+    <p class="panel-foot">Intraday points from NEPSE in Nepal time, refreshed about once a minute. The dotted line is the previous close. Earlier days aren't stored yet, so only today is shown.</p>
+  </section>
 
-<div class="row g-3 mb-3">
-  <div class="col-md-7" id="subindex-col">
-    <div class="card-panel h-100" id="subindex-panel" style="display:none; margin-bottom:0;">
-      <div class="card-head"><h3>Sector indices</h3></div>
-      <div id="subindex-body"></div>
-      <p class="text-dim mt-2" style="font-size:0.76rem; margin-bottom:0;">
-        NEPSE's sector sub-indices, live. A dot marks the sectors this project trains a model for.
-      </p>
-    </div>
-  </div>
-  <div class="col-md-5" id="turnover-col">
-    <div class="card-panel h-100" id="turnover-panel" style="display:none; margin-bottom:0;">
+  <div class="dash-side">
+    <section class="card-panel" id="breadth-panel" aria-labelledby="breadth-title">
       <div class="card-head">
-        <h3>Most active</h3>
-        <div class="seg-tabs" id="active-tabs" role="group" aria-label="Rank by">
-          <button type="button" data-view="turnover" class="active" aria-pressed="true">Turnover</button>
-          <button type="button" data-view="volume" aria-pressed="false">Volume</button>
-        </div>
+        <h3 id="breadth-title">Market breadth</h3>
+        <span class="asof-chip" id="breadth-asof"></span>
       </div>
-      <div id="turnover-body"></div>
-      <p class="text-dim mt-2" style="font-size:0.76rem; margin-bottom:0;">Today's top 10 stocks by money traded (turnover) or by number of shares traded (volume).</p>
-    </div>
+      <div id="live-body">{{ ui.skeleton(3) }}</div>
+    </section>
+
+    <section class="card-panel pf-card" id="pf-card" aria-labelledby="pf-title">
+      <div class="card-head">
+        <h3 id="pf-title">Your portfolio</h3>
+        {% if current_user %}<a class="card-link" href="{{ url_for('acct.portfolio') }}">Open</a>{% endif %}
+      </div>
+      {% if current_user %}
+      <div id="pf-card-body" data-signed-in="1">{{ ui.skeleton(2) }}</div>
+      {% else %}
+      <p class="pf-empty">Log in to see your holdings valued at live NEPSE prices.</p>
+      <div class="pf-actions">
+        <a class="btn-primary-nepse sm" href="{{ url_for('acct.login', next=request.path) }}">Log in</a>
+        <a class="btn-ghost-sm" href="{{ url_for('acct.register') }}">Create account</a>
+      </div>
+      {% endif %}
+    </section>
   </div>
 </div>
 
-<div class="card-panel">
-  <div class="card-head">
-    <h3>Sector models</h3>
-    <a class="card-link" href="{{ url_for('main.backtest') }}">How they were tested →</a>
-  </div>
-  <p class="card-sub">Each sector has its own Buy/Sell/Hold model. The tag shows how it did on the last 3 months of data it never saw, compared with simply guessing "Hold" every day.</p>
-  {% if sector_models %}
-  <div class="model-row head"><span>Sector</span><span class="type">Model</span><span class="acc">Accuracy vs Hold</span><span>Reliability</span></div>
-  {% for m in sector_models %}
-  <div class="model-row">
-    <span>{{ m.sector }}</span>
-    <span class="type text-dim">{{ m.model }}</span>
-    <span class="acc">{% if m.accuracy is not none %}{{ m.accuracy }}% vs {{ m.baseline }}%{% else %}—{% endif %}</span>
-    <span><span class="rel-chip lvl-{{ m.level }}" title="{{ m.caveat }}">{{ m.label }}</span></span>
-  </div>
-  {% endfor %}
-  {% else %}
-  <p class="text-dim mb-0">Model test results are not available yet.</p>
-  {% endif %}
-  <div class="limitation-note">
-    <strong>Treat every signal as an experiment.</strong> No sector model beats always guessing "Hold" on recent data,
-    and in out-of-sample tests the signals did not make money after NEPSE trading costs. This site is for learning, not financial advice.
-  </div>
+{# ---------- Movers and sectors ---------- #}
+<div class="dash-grid dash-grid--three">
+  <section class="card-panel" aria-labelledby="gainers-title">
+    <div class="card-head"><h3 id="gainers-title">Top gainers</h3><span class="src-badge" id="movers-source">last session</span></div>
+    <div class="table-scroll">
+    <table class="data-table movers-table">
+      <thead><tr><th>Symbol</th><th class="num">LTP (Rs)</th><th class="num">Change</th></tr></thead>
+      <tbody id="gainers-body">
+        {% for m in top_gainers %}
+        <tr>
+          <td><a href="{{ url_for('main.stock_detail', ticker=m.ticker) }}">{{ m.ticker }}</a></td>
+          <td class="num">{{ "{:,.2f}".format(m.close) }}</td>
+          <td class="num">{{ ui.change(m.change_pct) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-dim">No price data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="card-panel" aria-labelledby="losers-title">
+    <div class="card-head"><h3 id="losers-title">Top losers</h3></div>
+    <div class="table-scroll">
+    <table class="data-table movers-table">
+      <thead><tr><th>Symbol</th><th class="num">LTP (Rs)</th><th class="num">Change</th></tr></thead>
+      <tbody id="losers-body">
+        {% for m in top_losers %}
+        <tr>
+          <td><a href="{{ url_for('main.stock_detail', ticker=m.ticker) }}">{{ m.ticker }}</a></td>
+          <td class="num">{{ "{:,.2f}".format(m.close) }}</td>
+          <td class="num">{{ ui.change(m.change_pct) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-dim">No price data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="card-panel" id="subindex-panel" aria-labelledby="sector-title" {% if rep and rep.sectors %}data-fallback="1"{% endif %}>
+    <div class="card-head"><h3 id="sector-title">Sectors</h3><span class="src-badge" id="sector-source">{% if rep and rep.sectors %}last session{% else %}live{% endif %}</span></div>
+    <div id="subindex-body">
+      {% if rep and rep.sectors %}
+      <div class="sec-grid">
+        {% for s in rep.sectors | sort(attribute='median_1d_pct', reverse=True) %}
+        {% set p = s.median_1d_pct %}
+        <div class="sec-tile {{ 'up' if p and p > 0 else ('down' if p and p < 0 else 'flat') }}" title="{{ s.advancing }} rose, {{ s.declining }} fell of {{ s.stocks }} tracked stocks">
+          <span class="sec-name">{{ s.sector }}</span>
+          {{ ui.change(p) }}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="panel-foot" id="sector-note">Median change of the tracked stocks in each sector on {{ rep.date }}. NEPSE's live sector indices replace this while they're available.</p>
+      {% else %}
+      {{ ui.skeleton(4) }}
+      {% endif %}
+    </div>
+  </section>
 </div>
+
+{# ---------- Last session + news ---------- #}
+<div class="dash-grid dash-grid--split">
+  <section class="card-panel session-card" aria-labelledby="session-title">
+    <div class="card-head">
+      <h3 id="session-title">Last trading session{% if rep %} <span class="session-date">{{ rep.date }}</span>{% endif %}</h3>
+      {% if rep %}<a class="btn-ghost-sm" href="{{ url_for('main.market_report') }}">Full report</a>{% endif %}
+    </div>
+    {% if rep %}
+    {% set t = rep.totals or {} %}
+    {% set b = rep.breadth or {} %}
+    <div class="session-figures">
+      <div class="session-fig">
+        <div class="label">Turnover</div>
+        <div class="value">{{ npr(t.turnover) }}</div>
+        {% if t.turnover_vs_avg_pct is not none %}<div class="hint">{{ ui.change(t.turnover_vs_avg_pct, digits=1) }} vs 20-session average</div>{% endif %}
+      </div>
+      <div class="session-fig">
+        <div class="label">Shares traded</div>
+        <div class="value">{{ shares(t.volume) }}</div>
+      </div>
+      <div class="session-fig">
+        <div class="label">Stocks traded</div>
+        <div class="value">{{ b.traded if b.traded is not none else '—' }}</div>
+        {% if b.tracked %}<div class="hint">of {{ b.tracked }} tracked</div>{% endif %}
+      </div>
+      {% set sessions = (rep.recent_sessions or [])[-20:] %}
+      {% if sessions | length > 1 %}
+      {% set peak = sessions | map(attribute='turnover') | max %}
+      <figure class="session-bars" aria-label="Turnover over the last {{ sessions | length }} sessions">
+        <svg viewBox="0 0 {{ sessions | length * 10 }} 60" preserveAspectRatio="none" role="img" aria-hidden="true">
+          {% for s in sessions %}{% set h = (s.turnover / peak * 56) if peak else 0 %}
+          <rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ 60 - h }}" width="7" height="{{ h }}" class="{{ 'now' if loop.last else '' }}"><title>{{ s.date }}: {{ npr(s.turnover) }}</title></rect>
+          {% endfor %}
+        </svg>
+        <figcaption>Turnover, last {{ sessions | length }} sessions</figcaption>
+      </figure>
+      {% endif %}
+    </div>
+    {% if rep.headline %}
+    <ul class="report-headline">
+      {% for line in rep.headline %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="panel-foot">{{ ui.provenance('rules') }} Written by fixed rules after the session closed. {{ rep.scope }}.</p>
+    {% else %}
+    {{ ui.empty_state("The daily report for the last session hasn't been built yet.") }}
+    {% endif %}
+  </section>
+
+  <section class="card-panel" aria-labelledby="news-title">
+    <div class="card-head"><h3 id="news-title">Latest news and announcements</h3><a class="card-link" href="{{ url_for('main.news_page') }}">See all</a></div>
+    <ul class="dash-news" id="dash-news">{{ ui.skeleton(4) }}</ul>
+    <p class="panel-foot">Headlines from ShareSansar, collected daily. Each links to the original.</p>
+  </section>
+</div>
+
+{# ---------- Most active + sector models ---------- #}
+<div class="dash-grid dash-grid--half">
+  <section class="card-panel" id="turnover-panel" aria-labelledby="active-title" {% if rep and rep.top_turnover %}data-fallback="1"{% endif %}>
+    <div class="card-head">
+      <h3 id="active-title">Most active</h3>
+      <div class="seg-tabs" id="active-tabs" role="group" aria-label="Rank by"{% if rep and rep.top_turnover %} hidden{% endif %}>
+        <button type="button" data-view="turnover" class="active" aria-pressed="true">Turnover</button>
+        <button type="button" data-view="volume" aria-pressed="false">Volume</button>
+      </div>
+    </div>
+    <div id="turnover-body">
+      {% if rep and rep.top_turnover %}
+      <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>#</th><th>Symbol</th><th class="num">Close</th><th class="num">Change</th><th class="num">Turnover</th></tr></thead>
+        <tbody>{% for r in rep.top_turnover[:10] %}
+          <tr><td class="text-dim">{{ loop.index }}</td>
+            <td><a href="{{ url_for('main.stock_detail', ticker=r.ticker) }}" title="{{ r.name }}">{{ r.ticker }}</a></td>
+            <td class="num">{{ "{:,.2f}".format(r.close) }}</td><td class="num">{{ ui.change(r.change_pct) }}</td>
+            <td class="num">Rs {{ "%.2f" | format(r.turnover / 1e7) }} Cr</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+      {% else %}{{ ui.skeleton(5) }}{% endif %}
+    </div>
+    <p class="panel-foot" id="active-note">{% if rep and rep.top_turnover %}Top 10 by turnover on {{ rep.date }}; live figures replace these during the session.{% else %}Today's top 10 by money traded (turnover) or by shares traded (volume).{% endif %}</p>
+  </section>
+
+  <section class="card-panel" aria-labelledby="models-title">
+    <div class="card-head">
+      <h3 id="models-title">Sector models</h3>
+      <a class="card-link" href="{{ url_for('main.backtest') }}">How they were tested</a>
+    </div>
+    <p class="card-sub">Each sector has its own Buy/Sell/Hold model. The tag shows how it did on the last 3 months of data it never saw, compared with simply guessing "Hold" every day.</p>
+    {% if sector_models %}
+    <div class="table-scroll">
+    <table class="data-table models-table">
+      <thead><tr><th>Sector</th><th class="hide-sm">Model</th><th class="num hide-sm">Accuracy vs Hold</th><th>Reliability</th></tr></thead>
+      <tbody>{% for m in sector_models %}
+        <tr><td>{{ m.sector }}</td><td class="text-dim hide-sm">{{ m.model }}</td>
+          <td class="num hide-sm">{% if m.accuracy is not none %}{{ m.accuracy }}% vs {{ m.baseline }}%{% else %}—{% endif %}</td>
+          <td>{{ ui.reliability(m) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}
+    {{ ui.empty_state("Model test results are not available yet.") }}
+    {% endif %}
+    <div class="limitation-note">
+      <strong>Treat every signal as an experiment.</strong> No sector model beats always guessing "Hold" on recent data,
+      and in out-of-sample tests the signals did not make money after NEPSE trading costs. This site is for learning, not financial advice.
+    </div>
+  </section>
+</div>
+
+{# ---------- About the data ---------- #}
+<section class="dash-facts" aria-labelledby="facts-title">
+  <h2 id="facts-title" class="dash-section-title">About this data</h2>
+  <div class="dash-facts-grid">
+    {{ ui.figure("Stocks tracked", num_tickers, hint="Listed equities with full price history", small=True) }}
+    {{ ui.figure("Sector models", num_sectors, hint="11 LSTM, 1 XGBoost", small=True) }}
+    {{ ui.figure("Daily prices up to", prices_as_of, hint="Updated after each trading day", small=True) }}
+    {{ ui.figure("Models retrained", models_retrained, hint="Every Saturday, behind a quality check", small=True) }}
+  </div>
+</section>
 
 <div class="modal fade" id="breadth-modal" tabindex="-1" aria-labelledby="breadth-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -191,14 +301,6 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
-  initLiveMarket();
-  // "Find a stock" focuses the search box in the top bar
-  document.getElementById("quick-search").addEventListener("click", () => {
-    const input = document.getElementById("nav-search-input");
-    if (!input) return;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    input.focus();
-  });
-</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>initLiveMarket();</script>
 {% endblock %}
