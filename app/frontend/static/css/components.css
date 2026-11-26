@@ -1,0 +1,231 @@
+/* =====================================================================
+   Components: the shared building blocks every page uses.
+   Panels are flat (hairline edges, no shadow). Labels are sentence case.
+   Colour always has a second signal: a sign and arrow for movement, a
+   word for provenance and reliability.
+   Page-specific rules live in legacy.css until each page is redesigned.
+   ===================================================================== */
+
+/* --- Page header ------------------------------------------------------ */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.page-head h1 { margin: 0; }
+.page-sub { color: var(--c-ink-muted); margin: 6px 0 0; max-width: 70ch; }
+.eyebrow { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--c-calc); margin-bottom: var(--sp-1); }
+
+/* --- Panel ------------------------------------------------------------ */
+.card-panel {
+  background: var(--c-panel);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+}
+.card-panel h3 { font-size: var(--fs-lead); line-height: 24px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-4); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.card-head h3 { margin: 0 !important; }
+.panel-foot { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
+
+/* --- Figure (label, value, hint) -------------------------------------- */
+.stat-tile {
+  background: var(--c-panel);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  padding: var(--sp-4);
+  height: 100%;
+}
+.stat-tile .label { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; color: var(--c-ink-muted); text-transform: none; letter-spacing: 0; }
+.stat-tile .value { font-size: 24px; line-height: 30px; font-weight: 600; color: var(--c-ink); margin-top: var(--sp-1); }
+.stat-tile .value small { font-size: 0.65em; font-weight: 500; }
+.stat-tile .hint { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); margin-top: var(--sp-1); }
+.stat-tile.sm { padding: var(--sp-3) 14px; }
+.stat-tile.sm .value { font-size: 18px; line-height: 24px; margin-top: 2px; }
+
+/* Provenance rule: a 2 px left edge in the colour of where a figure came from */
+.prov { border-left-width: 2px; border-left-style: solid; }
+.prov-data { border-left-color: var(--c-ink-muted); }
+.prov-calculated { border-left-color: var(--c-calc); }
+.prov-rules { border-left-color: var(--c-rule); }
+.prov-model { border-left-color: var(--c-model); }
+
+/* --- Market movement --------------------------------------------------- */
+.pos { color: var(--c-up); font-weight: 600; }
+.neg { color: var(--c-down); font-weight: 600; }
+.chg { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chg-up { color: var(--c-up); }
+.chg-down { color: var(--c-down); }
+.chg-flat { color: var(--c-ink-muted); font-weight: 500; }
+.chg .arrow { font-size: 0.72em; margin-right: 0.3em; position: relative; top: -0.08em; }
+
+/* --- Tables ------------------------------------------------------------ */
+table.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); line-height: var(--lh-table); font-variant-numeric: tabular-nums; }
+table.data-table th, table.data-table td { padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-hairline); text-align: left; }
+table.data-table th { color: var(--c-ink-muted); font-weight: 500; font-size: var(--fs-label); line-height: var(--lh-label); text-transform: none; letter-spacing: 0; }
+table.data-table thead th { background: var(--c-raised); border-bottom: 1px solid var(--c-hairline-strong); }
+table.data-table thead th:first-child { border-top-left-radius: var(--r-control); }
+table.data-table thead th:last-child { border-top-right-radius: var(--r-control); }
+table.data-table tbody tr:hover { background: var(--c-hover); }
+table.data-table tbody tr:last-child td { border-bottom: none; }
+table.data-table td a { font-weight: 600; }
+table.data-table .num, table.data-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); border-bottom: none; font-weight: 600; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll table { min-width: 100%; }
+
+/* --- Signal badges (Buy / Sell / Hold) and reliability tags ------------ */
+.badge-pill { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; }
+.badge-pill.sm { padding: 1px 8px; font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.badge-pill.is-muted { opacity: 0.5; }
+.badge-buy  { background: var(--c-up-soft);   color: var(--c-up);        border: 1px solid var(--c-up); }
+.badge-sell { background: var(--c-down-soft); color: var(--c-down);      border: 1px solid var(--c-down); }
+.badge-hold { background: var(--c-raised);    color: var(--c-ink-muted); border: 1px solid var(--c-hairline-strong); }
+
+.rel-chip {
+  display: inline-block; vertical-align: middle; cursor: help;
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 600;
+  padding: 1px var(--sp-2); border-radius: var(--r-control);
+  border: 1px solid var(--c-hairline-strong); color: var(--c-ink-muted); background: var(--c-raised);
+}
+.rel-chip.lvl-unproven { color: var(--c-rule); border-color: var(--c-rule); background: var(--c-rule-soft); }
+.rel-chip.lvl-tested   { color: var(--c-up);   border-color: var(--c-up);   background: var(--c-up-soft); }
+.rel-chip.lvl-no_edge  { color: var(--c-ink-muted); background: var(--c-raised); }
+.rel-text { margin-top: 6px; line-height: 1.45; }
+.rel-q {
+  display: inline-block; width: 16px; height: 16px; line-height: 14px; text-align: center; cursor: help; vertical-align: middle;
+  font-size: 11px; font-weight: 700; border-radius: 50%; color: var(--c-rule); border: 1px solid var(--c-rule);
+}
+.rel-none { cursor: help; font-size: var(--fs-label); }
+
+/* --- Provenance chips (Reported / Calculated / Rule / Model) ----------- */
+.basis-chip {
+  display: inline-block; cursor: help; white-space: nowrap;
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 600; text-transform: none; letter-spacing: 0;
+  padding: 1px var(--sp-2); border-radius: var(--r-control);
+  border: 1px solid var(--c-hairline-strong); color: var(--c-ink-muted); background: var(--c-panel);
+}
+.basis-chip.basis-data       { color: var(--c-ink-muted); border-color: var(--c-ink-muted); }
+.basis-chip.basis-calculated { color: var(--c-calc);  border-color: var(--c-calc);  background: var(--c-calc-soft); }
+.basis-chip.basis-rules      { color: var(--c-rule);  border-color: var(--c-rule);  background: var(--c-rule-soft); }
+.basis-chip.basis-model      { color: var(--c-model); border-color: var(--c-model); background: var(--c-model-soft); }
+
+/* --- Status and source badges (live, last session, stale) -------------- */
+.src-badge, .live-badge {
+  display: inline-block; vertical-align: middle;
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 500; text-transform: none; letter-spacing: 0;
+  padding: 1px var(--sp-2); border-radius: var(--r-pill);
+  border: 1px solid var(--c-hairline-strong); background: var(--c-raised); color: var(--c-ink-muted);
+}
+.src-badge { margin-left: 6px; }
+.live-badge { float: right; }
+.src-badge.live, .live-badge.on  { color: var(--c-up);   border-color: var(--c-up);   background: var(--c-up-soft); }
+.src-badge.stale, .live-badge.stale { color: var(--c-rule); border-color: var(--c-rule); background: var(--c-rule-soft); }
+.live-badge.off { color: var(--c-ink-muted); }
+
+/* --- As-of chip -------------------------------------------------------- */
+.asof-chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); white-space: nowrap; }
+.asof-chip.stale { color: var(--c-rule); font-weight: 600; }
+
+/* --- Callout for limitations and caveats ------------------------------- */
+.limitation-note {
+  background: var(--c-note-bg); color: var(--c-note-ink);
+  border: 1px solid var(--c-note-border); border-left: 3px solid var(--c-rule);
+  border-radius: var(--r-panel);
+  padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-4);
+  font-size: var(--fs-table); line-height: 21px;
+}
+.limitation-note a { color: inherit; text-decoration: underline; font-weight: 600; }
+
+/* --- Buttons ----------------------------------------------------------- */
+.btn-primary-nepse, .btn-danger-nepse, .btn-ghost-sm, .btn-google, .btn-signup {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  font: inherit; font-weight: 600; font-size: var(--fs-table); line-height: var(--lh-table);
+  padding: 9px var(--sp-4); border-radius: var(--r-control); cursor: pointer;
+  border: 1px solid transparent; text-decoration: none !important;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.btn-primary-nepse { width: 100%; background: var(--c-calc); color: var(--c-on-calc); }
+.btn-primary-nepse:hover { background: var(--c-calc-strong); color: var(--c-on-calc); }
+.btn-primary-nepse.sm { width: auto; padding: 6px var(--sp-3); font-size: var(--fs-label); }
+.btn-primary-nepse:disabled { opacity: 0.6; cursor: default; }
+.btn-danger-nepse { background: transparent; color: var(--c-down); border-color: var(--c-down); }
+.btn-danger-nepse:hover { background: var(--c-down-soft); }
+.btn-ghost-sm { background: transparent; color: var(--c-ink); border-color: var(--c-hairline-strong); padding: 5px var(--sp-3); font-size: var(--fs-label); }
+.btn-ghost-sm:hover { background: var(--c-hover); color: var(--c-ink); }
+.btn-google { width: 100%; background: var(--c-panel); color: var(--c-ink); border-color: var(--c-hairline-strong); }
+.btn-google:hover { background: var(--c-hover); }
+.btn-google:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-signup { background: var(--c-calc); color: var(--c-on-calc) !important; padding: 7px 14px; }
+.btn-signup:hover { background: var(--c-calc-strong); }
+.btn-link-sm { background: none; border: 0; padding: 2px 6px; font: inherit; font-size: var(--fs-label); color: var(--c-calc); cursor: pointer; border-radius: var(--r-control); }
+.btn-link-sm:hover { background: var(--c-hover); }
+.btn-x { background: transparent; border: none; color: var(--c-ink-muted); cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: var(--r-control); }
+.btn-x:hover { color: var(--c-down); background: var(--c-down-soft); }
+
+/* --- Segmented switch --------------------------------------------------- */
+.seg-tabs { display: inline-flex; gap: 2px; background: var(--c-raised); border: 1px solid var(--c-hairline); border-radius: var(--r-control); padding: 2px; }
+.seg-tabs button { border: 0; background: transparent; color: var(--c-ink-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; padding: 3px 10px; border-radius: 3px; cursor: pointer; }
+.seg-tabs button.active { background: var(--c-panel); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-hairline-strong); }
+.seg-tabs button:hover { color: var(--c-ink); }
+
+/* --- Form fields --------------------------------------------------------- */
+.field { display: block; margin-bottom: var(--sp-3); }
+.field > span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; color: var(--c-ink-muted); margin-bottom: var(--sp-1); }
+.field > span em { font-weight: 400; font-style: normal; opacity: 0.85; }
+.field input, .add-row input {
+  width: 100%; padding: 9px var(--sp-3); font: inherit; font-size: var(--fs-body); color: var(--c-ink);
+  background: var(--c-panel); border: 1px solid var(--c-hairline-strong); border-radius: var(--r-control);
+}
+.field input:focus, .add-row input:focus { outline: none; border-color: var(--c-calc); box-shadow: var(--focus-ring); }
+.field input.invalid { border-color: var(--c-down) !important; background: var(--c-down-soft); }
+.field input.invalid:focus { box-shadow: 0 0 0 3px var(--c-down-soft); }
+.field-error { display: block; margin-top: var(--sp-1); font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-down); }
+.field-error[hidden] { display: none; }
+.field-error a { color: inherit; text-decoration: underline; }
+.form-msg { min-height: 1.1em; margin-top: 6px; font-size: var(--fs-label); color: var(--c-ink-muted); }
+.form-msg.error { color: var(--c-down); }
+.form-msg.ok { color: var(--c-up); }
+.add-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.add-row input { width: 240px; max-width: 100%; }
+
+/* --- Bootstrap menus and dialogs, on our surfaces ------------------------ */
+.dropdown-menu {
+  --bs-dropdown-bg: var(--c-panel); --bs-dropdown-color: var(--c-ink);
+  --bs-dropdown-border-color: var(--c-hairline); --bs-dropdown-border-radius: var(--r-panel);
+  --bs-dropdown-link-color: var(--c-ink); --bs-dropdown-link-hover-color: var(--c-ink); --bs-dropdown-link-hover-bg: var(--c-hover);
+  --bs-dropdown-link-active-color: var(--c-on-calc); --bs-dropdown-link-active-bg: var(--c-calc);
+  --bs-dropdown-divider-bg: var(--c-hairline); --bs-dropdown-box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-float);
+}
+.modal-content {
+  --bs-modal-bg: var(--c-panel); --bs-modal-color: var(--c-ink); --bs-modal-border-color: var(--c-hairline);
+  --bs-modal-border-radius: var(--r-panel); --bs-modal-header-border-color: var(--c-hairline); --bs-modal-footer-border-color: var(--c-hairline);
+}
+.form-select, .form-control {
+  --bs-body-bg: var(--c-panel); color: var(--c-ink); background-color: var(--c-panel);
+  border-color: var(--c-hairline-strong); border-radius: var(--r-control);
+}
+
+/* --- Loading, empty and error states --------------------------------------- */
+.ui-skeleton { display: block; height: 12px; margin: 8px 0; border-radius: var(--r-control); background: var(--c-raised); animation: ui-pulse 1.4s ease-in-out infinite; }
+.ui-skeleton.w-60 { width: 60%; }
+.ui-skeleton.w-80 { width: 80%; }
+@keyframes ui-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.ui-empty { padding: var(--sp-5) var(--sp-4); text-align: center; color: var(--c-ink-muted); }
+.ui-empty p { margin: 0 0 var(--sp-3); }
+.ui-error {
+  padding: var(--sp-3) var(--sp-4); border-radius: var(--r-panel);
+  border: 1px solid var(--c-hairline); border-left: 3px solid var(--c-down); background: var(--c-panel);
+  color: var(--c-ink); font-size: var(--fs-table); line-height: 21px;
+}
+.ui-error strong { display: block; margin-bottom: 2px; }
+
+/* --- Phone widths ------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .page-head { margin-bottom: var(--sp-4); }
+  .card-panel { padding: var(--sp-4); margin-bottom: var(--sp-3); }
+  .card-panel h3 { margin-bottom: var(--sp-3); }
+  .stat-tile { padding: var(--sp-3); }
+  .stat-tile .value { font-size: 20px; line-height: 26px; }
+  .stat-tile.sm .value { font-size: 16px; line-height: 22px; }
+  table.data-table th, table.data-table td { padding: 10px 6px; }
+  .limitation-note { padding: 10px var(--sp-3); font-size: var(--fs-label); line-height: 20px; }
+}

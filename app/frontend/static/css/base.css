@@ -1,0 +1,64 @@
+/* =====================================================================
+   Base: typeface, type scale, links, focus and motion.
+   One family (IBM Plex Sans); numbers use tabular figures so prices and
+   changes line up in columns. Sizes come from tokens.css.
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--c-page);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: inherit;
+  color: var(--c-ink);
+  letter-spacing: 0;
+  margin: 0 0 var(--sp-3);
+}
+h1 { font-size: var(--fs-title);   line-height: var(--lh-title);   font-weight: 600; }
+h2 { font-size: var(--fs-section); line-height: var(--lh-section); font-weight: 600; }
+h3 { font-size: var(--fs-lead);    line-height: 24px;              font-weight: 600; }
+h4 { font-size: var(--fs-body);    line-height: var(--lh-body);    font-weight: 600; }
+h5, h6 { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; }
+
+p { margin: 0 0 var(--sp-3); }
+small { font-size: var(--fs-caption); line-height: var(--lh-caption); }
+
+a { color: var(--c-calc); text-underline-offset: 2px; text-decoration-thickness: 1px; }
+a:hover { color: var(--c-calc-strong); }
+
+/* numbers line up in columns */
+table, .num, .tnum, .stat-tile .value, .figure-value { font-variant-numeric: tabular-nums; }
+
+.text-dim { color: var(--c-ink-muted); }
+
+::selection { background: var(--c-calc-soft); color: var(--c-ink); }
+:focus-visible { outline: 2px solid var(--c-calc); outline-offset: 2px; }
+
+.skip-link {
+  position: absolute; left: -999px; top: 8px; z-index: 2000;
+  background: var(--c-calc); color: var(--c-on-calc);
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); font-weight: 600;
+}
+.skip-link:focus { left: 12px; }
+
+.ico { width: 18px; height: 18px; flex: none; }
+
+/* Respect "reduce motion": stops the scrolling strip and other animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

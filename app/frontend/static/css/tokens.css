@@ -1,0 +1,186 @@
+/* =====================================================================
+   Design tokens: "the honest instrument"
+   ---------------------------------------------------------------------
+   Every colour, size and space on the site comes from here.
+   Light values sit on :root; dark values apply to data-theme="dark" and
+   to data-theme="system" when the device prefers dark (set in base.html
+   before first paint). All text colours pass WCAG AA (>= 4.5:1) on the
+   panel and page colours in both themes.
+
+   Provenance colours carry meaning everywhere: Reported data (muted ink),
+   Calculated (indigo, also links and focus), Rule (ochre), Model (violet).
+   Up and down are jade and brick, always shown with a sign and arrow too.
+
+   The older names used by legacy.css and charts.js (--accent, --green,
+   --red, --amber, --border, --text-dim, --card-bg ...) are mapped onto
+   these tokens at the bottom, so nothing that reads them breaks.
+   ===================================================================== */
+:root {
+  /* surfaces and ink */
+  --c-page: #F4F6F7;
+  --c-panel: #FFFFFF;
+  --c-raised: #F7F9FA;          /* table headers, segmented controls */
+  --c-hover: #EFF2F4;
+  --c-ink: #16212B;
+  --c-ink-muted: #56636E;
+  --c-hairline: #DCE2E6;
+  --c-hairline-strong: #C5CED4;
+  --c-strip: #16212B;           /* the dark movers strip, same in both themes */
+
+  /* market movement */
+  --c-up: #0B7A55;
+  --c-up-soft: #E7F2EE;
+  --c-down: #C23A28;
+  --c-down-soft: #F9EBEA;
+
+  /* provenance */
+  --c-calc: #3D47B8;
+  --c-calc-strong: #333CA0;
+  --c-calc-soft: #ECEDF8;
+  --c-on-calc: #FFFFFF;
+  --c-rule: #8C5A00;
+  --c-rule-soft: #F4EEE6;
+  --c-model: #7E3FA8;
+  --c-model-soft: #F2ECF6;
+
+  /* callouts (limitations, caveats) */
+  --c-note-bg: #FBF6EA;
+  --c-note-border: #E6D3A8;
+  --c-note-ink: #5C3D00;
+
+  /* type */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --fs-figure: 40px;  --lh-figure: 44px;   /* the index or a price, once per page */
+  --fs-title: 28px;   --lh-title: 34px;    /* page title (h1) */
+  --fs-section: 20px; --lh-section: 26px;  /* section title (h2) */
+  --fs-lead: 17px;    --lh-lead: 26px;     /* panel title (h3), lead sentences */
+  --fs-body: 15px;    --lh-body: 22px;
+  --fs-table: 14px;   --lh-table: 20px;
+  --fs-label: 13px;   --lh-label: 18px;    /* labels, sentence case */
+  --fs-caption: 12px; --lh-caption: 16px;  /* sources, as-of notes, axis ticks */
+
+  /* space: a 4 px grid */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+  /* shape: three radii, each with a meaning */
+  --r-control: 4px;   /* inputs, chips, buttons, table corners */
+  --r-panel: 8px;     /* panels, menus, modals */
+  --r-pill: 999px;    /* live status pills only */
+
+  --shadow-float: 0 8px 24px rgba(22, 33, 43, 0.12);   /* only things that float */
+  --focus-ring: 0 0 0 3px rgba(61, 71, 184, 0.30);
+
+  --sidebar-w: 250px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --c-page: #0F151B;
+  --c-panel: #161E26;
+  --c-raised: #1B252E;
+  --c-hover: #1D2730;
+  --c-ink: #E3E9EE;
+  --c-ink-muted: #94A3AE;
+  --c-hairline: #26313B;
+  --c-hairline-strong: #33414C;
+  --c-strip: #0B1015;
+  --c-up: #34C38F;
+  --c-up-soft: #1A3535;
+  --c-down: #FF7A66;
+  --c-down-soft: #372B2F;
+  --c-calc: #8E97F5;
+  --c-calc-strong: #A3ABF8;
+  --c-calc-soft: #272F43;
+  --c-on-calc: #0F151B;
+  --c-rule: #E0A83A;
+  --c-rule-soft: #323129;
+  --c-model: #C38BEA;
+  --c-model-soft: #2E2D41;
+  --c-note-bg: #221B0E;
+  --c-note-border: #5A4519;
+  --c-note-ink: #EFCF8F;
+  --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(142, 151, 245, 0.40);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --c-page: #0F151B;
+    --c-panel: #161E26;
+    --c-raised: #1B252E;
+    --c-hover: #1D2730;
+    --c-ink: #E3E9EE;
+    --c-ink-muted: #94A3AE;
+    --c-hairline: #26313B;
+    --c-hairline-strong: #33414C;
+    --c-strip: #0B1015;
+    --c-up: #34C38F;
+    --c-up-soft: #1A3535;
+    --c-down: #FF7A66;
+    --c-down-soft: #372B2F;
+    --c-calc: #8E97F5;
+    --c-calc-strong: #A3ABF8;
+    --c-calc-soft: #272F43;
+    --c-on-calc: #0F151B;
+    --c-rule: #E0A83A;
+    --c-rule-soft: #323129;
+    --c-model: #C38BEA;
+    --c-model-soft: #2E2D41;
+    --c-note-bg: #221B0E;
+    --c-note-border: #5A4519;
+    --c-note-ink: #EFCF8F;
+    --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.5);
+    --focus-ring: 0 0 0 3px rgba(142, 151, 245, 0.40);
+    color-scheme: dark;
+  }
+}
+
+/* --- Older names, kept so legacy.css and charts.js keep working ------- */
+:root {
+  --bg: var(--c-page);
+  --card-bg: var(--c-panel);
+  --sidebar-bg: var(--c-panel);
+  --border: var(--c-hairline);
+  --text: var(--c-ink);
+  --text-dim: var(--c-ink-muted);
+  --heading: var(--c-ink);
+  --green: var(--c-up);
+  --red: var(--c-down);
+  --amber: var(--c-rule);
+  --accent: var(--c-calc);
+  --accent-soft: var(--c-calc-soft);
+  --row-hover: var(--c-hover);
+  --neutral-bg: var(--c-raised);
+  --input-bg: var(--c-panel);
+  --limitation-bg: var(--c-note-bg);
+  --limitation-border: var(--c-note-border);
+  --limitation-text: var(--c-note-ink);
+  --navy: var(--c-strip);
+  --navy-dark: var(--c-strip);
+  --shadow: rgba(22, 33, 43, 0.06);
+  --shadow-sm: none;                 /* panels are flat: hairlines, not shadows */
+  --shadow-md: var(--shadow-float);
+  --radius: var(--r-panel);
+  --radius-sm: var(--r-panel);
+
+  /* Bootstrap reads these for body text, links, dropdowns and modals */
+  --bs-body-font-family: var(--font-sans);
+  --bs-body-font-size: var(--fs-body);
+  --bs-body-line-height: 1.47;
+  --bs-body-color: var(--c-ink);
+  --bs-body-bg: var(--c-page);
+  --bs-emphasis-color: var(--c-ink);
+  --bs-secondary-color: var(--c-ink-muted);
+  --bs-tertiary-bg: var(--c-raised);
+  --bs-border-color: var(--c-hairline);
+  --bs-border-radius: var(--r-control);
+  --bs-heading-color: var(--c-ink);
+  --bs-link-color: var(--c-calc);
+  --bs-link-hover-color: var(--c-calc-strong);
+}
+:root { --bs-link-color-rgb: 61, 71, 184; --bs-link-hover-color-rgb: 51, 60, 160; }
+:root[data-theme="dark"] { --bs-link-color-rgb: 142, 151, 245; --bs-link-hover-color-rgb: 163, 171, 248; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] { --bs-link-color-rgb: 142, 151, 245; --bs-link-hover-color-rgb: 163, 171, 248; }
+}

@@ -1,7 +1,7 @@
 // Shared Chart.js helpers for the NEPSE Intelligence dashboard.
 // Chart colors are read live from the page's CSS custom properties (see
 // :root / :root[data-theme="dark"] / the prefers-color-scheme block in
-// main.css) so charts stay readable across the light/dark/system toggle.
+// tokens.css) so charts stay readable across the light/dark/system toggle.
 
 function _computeChartColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -47,7 +47,7 @@ function _applyChartTheme() {
 }
 
 _applyChartTheme();
-Chart.defaults.font.family = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 // --- Theme toggle (Light / Dark / System) ---------------------------------
 // Baked-in Chart.js dataset colors (borderColor/backgroundColor strings)

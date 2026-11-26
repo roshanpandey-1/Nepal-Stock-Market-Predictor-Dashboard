@@ -1,0 +1,77 @@
+{#- Shared UI macros. Import with:  {% import "_ui.html" as ui %}
+    Every macro renders only what it is given: nothing here invents a number.
+    Missing values render as an em dash, never as zero. -#}
+
+{%- set PROV = {"data": "Reported", "calculated": "Calculated", "rules": "Rule", "model": "Model"} -%}
+
+{#- Signed percentage change with an arrow, so direction never relies on colour alone.
+    pct: number or None.  value: optional absolute change shown first (e.g. points). -#}
+{%- macro change(pct, value=None, digits=2) -%}
+{%- if pct is none -%}<span class="chg chg-flat">—</span>
+{%- else -%}
+{%- set p = pct | float -%}
+{%- set kind = "up" if p > 0 else ("down" if p < 0 else "flat") -%}
+{%- set sign = "+" if p > 0 else ("−" if p < 0 else "") -%}
+<span class="chg chg-{{ kind }}">
+{%- if kind == "up" %}<span class="arrow" aria-hidden="true">▲</span>{% elif kind == "down" %}<span class="arrow" aria-hidden="true">▼</span>{% endif -%}
+{%- if value is not none %}{{ sign }}{{ "{:,.{}f}".format(value | float | abs, digits) }} ({% endif -%}
+{{ sign }}{{ "{:.{}f}".format(p | abs, digits) }}%
+{%- if value is not none %}){% endif -%}
+<span class="visually-hidden"> {{ {"up": "up", "down": "down", "flat": "unchanged"}[kind] }}</span></span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Where a figure came from: data / calculated / rules / model. Unknown kinds render nothing. -#}
+{%- macro provenance(kind, title=None) -%}
+{%- if kind in PROV -%}
+<span class="basis-chip basis-{{ kind }}"{% if title %} title="{{ title }}"{% endif %}>{{ PROV[kind] }}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Model reliability tag. rel: dict with level, label and caveat (as built by model_evidence). -#}
+{%- macro reliability(rel) -%}
+{%- if rel -%}
+<span class="rel-chip lvl-{{ rel.level }}"{% if rel.caveat %} title="{{ rel.caveat }}"{% endif %}>{{ rel.label }}</span>
+{%- else -%}<span class="rel-none text-dim" title="No reliability evidence available">—</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- "As of" date for a figure or panel; marked when the data is stale. -#}
+{%- macro as_of(date, stale=False) -%}
+{%- if date -%}
+<span class="asof-chip{% if stale %} stale{% endif %}">{% if stale %}Stale · {% endif %}As of {{ date }}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A labelled figure. value is shown as given (already formatted by the caller). -#}
+{%- macro figure(label, value, hint=None, prov=None, small=False, value_id=None) -%}
+<div class="stat-tile{% if small %} sm{% endif %}{% if prov in PROV %} prov prov-{{ prov }}{% endif %}">
+  <div class="label">{{ label }}</div>
+  <div class="value"{% if value_id %} id="{{ value_id }}"{% endif %}>{{ "—" if value is none or value == "" else value }}</div>
+  {%- if hint %}<div class="hint">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Panel with a heading, optional provenance and as-of date. Use with {% call ui.panel(...) %}. -#}
+{%- macro panel(title, as_of_date=None, prov=None, id=None, stale=False) -%}
+<section class="card-panel"{% if id %} id="{{ id }}"{% endif %}>
+  <div class="card-head">
+    <h3>{{ title }}</h3>
+    {%- if prov or as_of_date %}<div class="d-flex align-items-center gap-2">{{ provenance(prov) }}{{ as_of(as_of_date, stale) }}</div>{% endif %}
+  </div>
+  {{ caller() if caller }}
+</section>
+{%- endmacro -%}
+
+{%- macro empty_state(message, action_url=None, action_label=None) -%}
+<div class="ui-empty"><p>{{ message }}</p>
+{%- if action_url and action_label %}<a class="btn-ghost-sm" href="{{ action_url }}">{{ action_label }}</a>{% endif %}</div>
+{%- endmacro -%}
+
+{%- macro error_state(message, title="Couldn't load this") -%}
+<div class="ui-error" role="alert"><strong>{{ title }}</strong>{{ message }}</div>
+{%- endmacro -%}
+
+{%- macro skeleton(lines=3) -%}
+<div aria-busy="true" aria-label="Loading">{% for i in range(lines) %}<span class="ui-skeleton{% if loop.last %} w-60{% endif %}"></span>{% endfor %}</div>
+{%- endmacro -%}
