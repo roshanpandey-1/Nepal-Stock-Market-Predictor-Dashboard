@@ -37,6 +37,67 @@
     }
   });
 
+  const shortDay = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    return m ? `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2] - 1]}` : "";
+  };
+  const chg = (pct, pts) => (typeof _chgHTML === "function" ? _chgHTML(pct, pts) : "");
+
+  // --- Watchlist: the three biggest moves today -------------------------------
+  async function loadWatchlist() {
+    const body = document.getElementById("wl-card-body");
+    if (!body) return;
+    try {
+      const r = await fetch("/api/me/watchlist", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(r.status);
+      const items = ((await r.json()).items || []).filter((i) => i.change_pct != null);
+      if (!items.length) {
+        body.innerHTML = `<div class="ys-head">Watchlist</div><p class="ys-empty">No stocks followed yet. <a href="/watchlist">Add some</a></p>`;
+        return;
+      }
+      items.sort((a, b) => Math.abs(b.change_pct) - Math.abs(a.change_pct));
+      body.innerHTML = `<div class="ys-head">Watchlist, biggest moves</div><ul class="ys-list">${items.slice(0, 3).map((i) =>
+        `<li><a href="/stock/${encodeURIComponent(i.ticker)}" title="${esc(i.name || "")}">${esc(i.ticker)}</a>
+          <span class="num">${i.ltp == null ? "—" : Number(i.ltp).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>${chg(i.change_pct)}</li>`).join("")}</ul>`;
+    } catch (e) {
+      body.innerHTML = "";
+    }
+  }
+
+  // --- Alerts: how many are on, and the last one that fired ----------------------
+  async function loadAlerts() {
+    const body = document.getElementById("al-card-body");
+    if (!body) return;
+    try {
+      const r = await fetch("/api/me/alerts", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(r.status);
+      const alerts = (await r.json()).alerts || [];
+      if (!alerts.length) {
+        body.innerHTML = `<div class="ys-head">Alerts</div><p class="ys-empty">No alerts set. <a href="/alerts">Create one</a></p>`;
+        return;
+      }
+      const active = alerts.filter((a) => a.active).length;
+      const fired = alerts.filter((a) => a.last_fired).sort((a, b) => String(b.last_fired).localeCompare(String(a.last_fired)))[0];
+      body.innerHTML = `<div class="ys-head">Alerts</div>
+        <p class="ys-line">${active} of ${alerts.length} on${fired
+          ? ` · last emailed ${esc(shortDay(fired.last_fired))}: <a href="/stock/${encodeURIComponent(fired.ticker)}">${esc(fired.ticker)}</a> ${esc(fired.description || "")}`
+          : " · none has fired yet"}</p>`;
+    } catch (e) {
+      body.innerHTML = "";
+    }
+  }
+
+  // --- Gainers / losers switch (phones show one list at a time) ------------------
+  const grid = document.getElementById("movers-grid");
+  if (grid) grid.querySelectorAll(".movers-switch button").forEach((btn) => btn.addEventListener("click", () => {
+    grid.dataset.show = btn.dataset.show;
+    grid.querySelectorAll(".movers-switch button").forEach((b) => {
+      const on = b === btn;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }));
+
   // --- Portfolio summary (signed in) ----------------------------------------
   async function loadPortfolio() {
     const body = document.getElementById("pf-card-body");
@@ -54,7 +115,7 @@
       const t = d.totals || {};
       const base = t.value_lcp;
       const pct = base ? (t.day_pl / base) * 100 : null;
-      body.innerHTML = `<div class="label text-dim" style="font-size:var(--fs-label)">Value at last traded price</div>
+      body.innerHTML = `<div class="ys-head">Portfolio value at last traded price</div>
         <div class="pf-value">${money(t.value_ltp)}</div>
         <div class="pf-day">${typeof _chgHTML === "function" ? _chgHTML(pct, t.day_pl) : ""} <span class="text-dim">today</span></div>
         <div class="pf-sub">${rows.length} holding${rows.length === 1 ? "" : "s"} · ${d.market_open === false ? "market closed" : "live prices"}</div>`;
@@ -71,6 +132,8 @@
       const r = await fetch("/api/news?limit=5");
       const d = await r.json();
       const items = (d.items || []).slice(0, 5);
+      const asof = document.getElementById("news-asof");
+      if (asof && d.updated_at) asof.textContent = `Collected ${shortDay(d.updated_at)}`;
       if (!items.length) {
         list.innerHTML = `<li class="ui-empty" style="display:block">No news collected yet.</li>`;
         return;
@@ -100,5 +163,7 @@
 
   greet();
   loadPortfolio();
+  loadWatchlist();
+  loadAlerts();
   loadNews();
 })();

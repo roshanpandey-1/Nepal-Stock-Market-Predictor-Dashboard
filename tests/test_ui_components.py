@@ -164,3 +164,12 @@ def test_news_single_page_has_no_pager(client, monkeypatch):
     monkeypatch.setattr(external, "announcements", lambda *a, **k: _fake_news(7))
     html = client.get("/news").get_data(as_text=True)
     assert 'class="pager news-pager"' not in html and "Showing 1–7 of 7" in html
+
+
+def test_every_home_block_carries_a_date(client):
+    html = client.get("/").get_data(as_text=True)
+    for hook in ('id="idx-note"', 'id="movers-source"', 'id="losers-source"', 'id="sector-source"',
+                 'id="active-source"', 'id="news-asof"', 'id="breadth-asof"', 'id="chart-figure"'):
+        assert hook in html, hook
+    # phones switch between gainers and losers instead of stacking both
+    assert 'class="seg-tabs movers-switch"' in html and 'data-show="gainers"' in html

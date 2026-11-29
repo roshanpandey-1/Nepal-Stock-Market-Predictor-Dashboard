@@ -688,6 +688,8 @@ function renderLiveMarket(data) {
     renderSubIndices(null);
     _renderTopTurnover(null, null);
     _renderIndicesStrip(null, null);
+    const idxNote = document.getElementById("idx-note");
+    if (idxNote) idxNote.textContent = "Live index values are unavailable right now.";
     _renderNavIndex(data);
     return;
   }
@@ -719,10 +721,10 @@ function renderLiveMarket(data) {
   renderLiveIndexChart(data.index_history, data.index);
   renderSubIndices(data.subindices);
   const secSrc = document.getElementById("sector-source");
-  if (secSrc && data.subindices && data.subindices.length) {
-    secSrc.textContent = _sourceLabel(data);
-    secSrc.className = "src-badge " + (data.stale ? "stale" : data.market_open === false ? "" : "live");
-  }
+  if (secSrc && data.subindices && data.subindices.length) _stampBadge("sector-source", data);
+  if ((data.top_turnover || []).length || (data.top_volume || []).length) _stampBadge("active-source", data);
+  const idxNote = document.getElementById("idx-note");
+  if (idxNote) idxNote.textContent = `Live from NEPSE · ${_sessionText(data)}`;
   _renderIndicesStrip(data.all_indices, data);
   _renderTopTurnover(data.top_turnover, data.top_volume);
   _renderNavIndex(data);
@@ -774,6 +776,23 @@ function _sessionText(data) {
     return last ? `Closed · ${_nptDay(last)} · ${_npt24(last)} NPT` : "Closed";
   }
   return fetched ? `Live · refreshed ${_npt24(fetched)} NPT` : "Live";
+}
+
+// Short dated label for a block's badge: "Live · 13:42", "Closed · 26 Nov", "Delayed · 13:41".
+function _sessionStamp(data) {
+  if (!data || !data.available) return "";
+  const fetched = data.fetched_at ? Date.parse(data.fetched_at) / 1000 : null;
+  const hist = Array.isArray(data.index_history) ? data.index_history : [];
+  const last = hist.length ? hist[hist.length - 1].t : fetched;
+  if (data.stale) return fetched ? `Delayed · ${_npt24(fetched)}` : "Delayed";
+  if (data.market_open === false) return last ? `Closed · ${_nptDay(last)}` : "Closed";
+  return fetched ? `Live · ${_npt24(fetched)}` : "Live";
+}
+function _stampBadge(id, data) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = _sessionStamp(data);
+  el.className = "src-badge " + (data.stale ? "stale" : data.market_open === false ? "" : "live");
 }
 
 function _renderNavIndex(data) {
@@ -867,8 +886,8 @@ function updateEodSectionsFromLive(data) {
     lBody.innerHTML = data.losers.slice(0, 5).map(m => _moverRowHTML(m, false)).join("");
   }
   if (srcEl && ((data.gainers || []).length || (data.losers || []).length)) {
-    srcEl.textContent = label;
-    srcEl.className = "src-badge " + (data.stale ? "stale" : data.market_open === false ? "" : "live");
+    _stampBadge("movers-source", data);
+    _stampBadge("losers-source", data);
   }
 
   // Site-wide ticker strip, so it doesn't sit next to live tables showing

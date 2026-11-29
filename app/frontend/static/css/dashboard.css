@@ -197,3 +197,28 @@
 .breadth-ratio { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); font-size: var(--fs-label); color: var(--c-ink-muted); }
 .breadth-ratio b { color: var(--c-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .card-head .src-badge { white-space: nowrap; }
+
+/* --- Step 3: dated blocks, Your stocks, phone movers switch ------------------- */
+.idx-note { margin: var(--sp-2) 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
+.card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--sp-2); min-width: 0; }
+.card-title-row h3 { margin: 0 !important; }
+.card-head .src-badge { margin-left: 0; }
+
+.ys-block:empty { display: none; }
+.ys-block { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); }
+.ys-head { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; color: var(--c-ink-muted); margin-bottom: 4px; }
+.ys-empty, .ys-line { margin: 0; font-size: var(--fs-label); line-height: 19px; color: var(--c-ink-muted); }
+.ys-line a { font-weight: 600; }
+.ys-list { list-style: none; margin: 0; padding: 0; }
+.ys-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-3); align-items: baseline; padding: 4px 0; font-size: var(--fs-table); }
+.ys-list li a { font-weight: 600; }
+.ys-list .num { font-variant-numeric: tabular-nums; color: var(--c-ink); }
+.ys-list .chg { min-width: 72px; text-align: right; }
+
+.movers-switch { display: none; }
+@media (max-width: 640px) {
+  .movers-switch { display: inline-flex; justify-self: start; grid-column: 1 / -1; margin-bottom: calc(-1 * var(--sp-1)); }
+  .movers-switch button { padding: 6px 14px; min-height: 36px; }
+  #movers-grid[data-show="gainers"] > .movers-losers,
+  #movers-grid[data-show="losers"] > .movers-gainers { display: none; }
+}
