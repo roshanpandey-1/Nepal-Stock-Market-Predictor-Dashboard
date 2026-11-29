@@ -173,3 +173,42 @@ def test_every_home_block_carries_a_date(client):
         assert hook in html, hook
     # phones switch between gainers and losers instead of stacking both
     assert 'class="seg-tabs movers-switch"' in html and 'data-show="gainers"' in html
+
+
+# ---------------- research pages ----------------
+def test_screener_has_side_filters_sheet_controls_and_sticky_results(client):
+    html = client.get("/screener").get_data(as_text=True)
+    for hook in ('id="scr-filters"', 'id="scr-form"', 'id="scr-open-filters"', 'id="scr-backdrop"', 'id="scr-sheet-done"',
+                 'id="scr-reset"', 'id="scr-presets"', 'id="scr-table"', 'class="scr-scroll"', "css/research.css"):
+        assert hook in html, hook
+
+
+def test_news_groups_by_day_with_category_and_company_chips(client, monkeypatch):
+    from ml.analysis import external
+    data = _fake_news(3)
+    data["items"][0]["date"] = "2026-11-27"
+    data["items"][0]["ticker"] = "NABIL"
+    monkeypatch.setattr(external, "announcements", lambda *a, **k: data)
+    monkeypatch.setattr(external, "categories", lambda *a, **k: [("other", "Other", 3)])
+    html = client.get("/news").get_data(as_text=True)
+    assert html.index(">2026-11-27<") < html.index(">2026-11-26<")
+    assert 'class="news-ticker" href="/stock/NABIL"' in html
+    assert 'class="chip-link active" href="/news"' in html and "/news?category=other" in html
+
+
+def test_news_empty_state_offers_to_clear_filters(client, monkeypatch):
+    from ml.analysis import external
+    empty = _fake_news(0)
+    monkeypatch.setattr(external, "announcements", lambda *a, **k: empty)
+    html = client.get("/news?q=zzz").get_data(as_text=True)
+    assert "No headlines match these filters." in html and "Clear filters" in html
+
+
+def test_daily_report_reads_as_a_bulletin(client):
+    r = client.get("/market-report")
+    html = r.get_data(as_text=True)
+    assert r.status_code == 200
+    if "No report yet" in html:
+        return
+    for hook in ("The session in brief", 'class="breadth-bar"', "Sectors on the day", 'class="sector-bars"'):
+        assert hook in html, hook

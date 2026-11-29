@@ -23,6 +23,8 @@
 .card-panel h3 { font-size: var(--fs-lead); line-height: 24px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-4); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .card-head h3 { margin: 0 !important; }
+.card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--sp-2); min-width: 0; }
+.card-title-row h3 { margin: 0 !important; }
 .panel-foot { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
 
 /* --- Figure (label, value, hint) -------------------------------------- */
@@ -50,7 +52,8 @@
 /* --- Market movement --------------------------------------------------- */
 .pos { color: var(--c-up); font-weight: 600; }
 .neg { color: var(--c-down); font-weight: 600; }
-.chg { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* position: relative keeps the screen-reader word inside a scrolling table from stretching the page */
+.chg { position: relative; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chg-up { color: var(--c-up); }
 .chg-down { color: var(--c-down); }
 .chg-flat { color: var(--c-ink-muted); font-weight: 500; }
@@ -68,7 +71,7 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 table.data-table td a { font-weight: 600; }
 table.data-table .num, table.data-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); border-bottom: none; font-weight: 600; }
-.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll table { min-width: 100%; }
 
 /* --- Signal badges (Buy / Sell / Hold) and reliability tags ------------ */

@@ -7,29 +7,55 @@
 {%- elif x >= 1e5 -%}Rs {{ '%.2f'|format(x / 1e5) }} lakh
 {%- else -%}Rs {{ '{:,.0f}'.format(x) }}{%- endif -%}
 {%- endmacro -%}
-{%- macro pct(x) -%}{% if x is none %}n/a{% else %}<span class="{{ 'pos' if x > 0 else 'neg' if x < 0 else '' }}">{{ '%+.2f'|format(x) }}%</span>{% endif %}{%- endmacro -%}
+{%- macro pct(x) -%}{% if x is none %}n/a{% else %}<span class="chg {{ 'chg-up' if x > 0 else 'chg-down' if x < 0 else 'chg-flat' }}">{% if x > 0 %}<span class="arrow" aria-hidden="true">▲</span>{% elif x < 0 %}<span class="arrow" aria-hidden="true">▼</span>{% endif %}{{ ('%+.2f'|format(x)) | replace('-', '−') }}%</span>{% endif %}{%- endmacro -%}
+{%- macro long_date(iso) -%}{%- set p = iso.split('-') -%}{{ p[2] | int }} {{ ["January","February","March","April","May","June","July","August","September","October","November","December"][(p[1] | int) - 1] }} {{ p[0] }}{%- endmacro -%}
+{% block head %}<link href="{{ url_for('static', filename='css/research.css') }}" rel="stylesheet">{% endblock %}
 {%- macro stock_link(t) -%}<a href="{{ url_for('main.stock_detail', ticker=t) }}">{{ t }}</a>{%- endmacro -%}
 {% block content %}
 
 {% if not report %}
-<div class="page-head"><div><div class="eyebrow">Daily market report</div><h1>No report yet</h1>
+<div class="page-head"><div><div class="eyebrow">Daily report</div><h1>No report yet</h1>
 <p class="page-sub">The report is written automatically after each trading day's price refresh. Check back after the next session.</p></div></div>
+<div class="ui-empty"><p>Nothing to show until the first report is built.</p><a class="btn-ghost-sm" href="{{ url_for('main.dashboard') }}">Back to the market overview</a></div>
 {% else %}
 {% set b = report.breadth %}{% set t = report.totals %}
-<div class="page-head">
+{%- set di = dates.index(report.date) if report.date in dates else -1 -%}
+{%- set newer = dates[di - 1] if di > 0 else None -%}
+{%- set older = dates[di + 1] if di >= 0 and di + 1 < dates|length else None -%}
+<div class="bulletin-head">
   <div>
-    <div class="eyebrow">Daily market report</div>
-    <h1>Session of {{ report.date }}</h1>
+    <div class="eyebrow">Daily report</div>
+    <h1>Session of {{ long_date(report.date) }}</h1>
     <p class="page-sub">What happened in the market, written by fixed rules from the day's closing data. {{ report.scope }}.</p>
   </div>
   {% if dates|length > 1 %}
-  <label class="report-date">Other days
-    <select onchange="if(this.value) location.href='{{ url_for('main.market_report') }}/' + this.value">
-      {% for d in dates %}<option value="{{ d }}" {% if d == report.date %}selected{% endif %}>{{ d }}</option>{% endfor %}
+  <nav class="bulletin-nav" aria-label="Other sessions">
+    <a class="btn-ghost-sm" {% if older %}href="{{ url_for('main.market_report', date=older) }}"{% else %}aria-disabled="true"{% endif %}>‹ Earlier</a>
+    <label class="visually-hidden" for="report-pick">Pick a session</label>
+    <select id="report-pick" onchange="if(this.value) location.href='{{ url_for('main.market_report') }}/' + this.value">
+      {% for d in dates %}<option value="{{ d }}" {% if d == report.date %}selected{% endif %}>{{ long_date(d) }}</option>{% endfor %}
     </select>
-  </label>
+    <a class="btn-ghost-sm" {% if newer %}href="{{ url_for('main.market_report', date=newer) }}"{% else %}aria-disabled="true"{% endif %}>Later ›</a>
+  </nav>
   {% endif %}
 </div>
+
+<section class="card-panel" aria-labelledby="lead-title">
+  <div class="card-head"><div class="card-title-row"><h3 id="lead-title">The session in brief</h3><span class="basis-chip basis-rules" title="Sentences written by fixed rules from the closing data">Rule</span></div></div>
+  <div class="bulletin-lead">{% for line in report.headline %}<p>{{ line }}</p>{% endfor %}</div>
+  {% set tot = (b.advancing or 0) + (b.declining or 0) + (b.unchanged or 0) %}
+  {% if tot %}
+  <div class="breadth-bar" role="img" aria-label="{{ b.advancing }} rose, {{ b.declining }} fell, {{ b.unchanged }} unchanged">
+    <span class="adv" style="width: {{ (b.advancing / tot * 100) | round(2) }}%"></span><span class="dec" style="width: {{ (b.declining / tot * 100) | round(2) }}%"></span><span class="unc" style="width: {{ (b.unchanged / tot * 100) | round(2) }}%"></span>
+  </div>
+  <div class="breadth-key">
+    <span><i class="k" style="background: var(--c-up)"></i>Rose <b>{{ b.advancing }}</b></span>
+    <span><i class="k" style="background: var(--c-down)"></i>Fell <b>{{ b.declining }}</b></span>
+    <span><i class="k" style="background: var(--c-hairline-strong)"></i>Unchanged <b>{{ b.unchanged }}</b></span>
+    <span>{{ b.traded }} of {{ b.tracked }} tracked stocks traded</span>
+  </div>
+  {% endif %}
+</section>
 
 <div class="row g-3 mb-3">
   <div class="col-6 col-lg-3"><div class="stat-tile">
@@ -59,10 +85,21 @@
   </div></div>
 </div>
 
-<div class="card-panel">
-  <h3>Summary</h3>
-  <ul class="report-headline">{% for line in report.headline %}<li>{{ line }}</li>{% endfor %}</ul>
-</div>
+{% set sec = report.sectors | selectattr('median_1d_pct', 'ne', none) | list %}
+{% if sec %}
+{% set span = [sec | map(attribute='median_1d_pct') | map('abs') | max, 0.01] | max %}
+<section class="card-panel" aria-labelledby="secbar-title">
+  <div class="card-head"><div class="card-title-row"><h3 id="secbar-title">Sectors on the day</h3><span class="basis-chip basis-calculated" title="Median change of each sector's tracked stocks">Calculated</span></div></div>
+  <div class="sector-bars">
+    {% for s in sec | sort(attribute='median_1d_pct', reverse=True) %}{% set w = (s.median_1d_pct | abs) / span * 50 %}
+    <span class="name" title="{{ s.sector }}: {{ s.advancing }} rose, {{ s.declining }} fell">{{ s.sector }}</span>
+    <span class="track" aria-hidden="true"><span class="bar {{ 'up' if s.median_1d_pct >= 0 else 'down' }}" style="width: {{ w | round(2) }}%"></span></span>
+    <span class="chg {{ 'chg-up' if s.median_1d_pct > 0 else ('chg-down' if s.median_1d_pct < 0 else 'chg-flat') }}">{{ '%+.2f' | format(s.median_1d_pct) | replace('-', '−') }}%</span>
+    {% endfor %}
+  </div>
+  <p class="report-scope">Median one-day change of the tracked stocks in each sector (not NEPSE's official sub-indices). Full figures are in the sector table below.</p>
+</section>
+{% endif %}
 
 <div class="card-panel">
   <h3>Last {{ report.recent_sessions|length }} sessions</h3>

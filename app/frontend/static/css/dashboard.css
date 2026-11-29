@@ -200,8 +200,6 @@
 
 /* --- Step 3: dated blocks, Your stocks, phone movers switch ------------------- */
 .idx-note { margin: var(--sp-2) 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
-.card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--sp-2); min-width: 0; }
-.card-title-row h3 { margin: 0 !important; }
 .card-head .src-badge { margin-left: 0; }
 
 .ys-block:empty { display: none; }

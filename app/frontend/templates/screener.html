@@ -1,46 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Stock screener · NEPSE Intelligence{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/research.css') }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="eyebrow">Research</div>
+    <div class="eyebrow">Stocks</div>
     <h1>Stock screener</h1>
     <p class="page-sub">Find stocks that match a technical pattern today, then narrow by sector, price, liquidity and RSI.
       These are research filters built from end-of-day data, not buy or sell recommendations.</p>
   </div>
 </div>
 
-<div class="card-panel">
-  <div class="scr-presets" id="scr-presets" role="group" aria-label="Screens">
-    <button type="button" class="scr-chip active" data-preset="">All stocks</button>
-    {% for p in presets %}<button type="button" class="scr-chip" data-preset="{{ p.key }}" title="{{ p.rule }}">{{ p.label }}</button>{% endfor %}
-  </div>
-  <form id="scr-form" class="scr-form" autocomplete="off">
-    <label class="field"><span>Sector</span>
-      <select name="sector"><option value="">All sectors</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></label>
-    <label class="field"><span>Price from (Rs)</span><input type="number" name="min_price" min="0" step="any" inputmode="decimal"></label>
-    <label class="field"><span>Price to (Rs)</span><input type="number" name="max_price" min="0" step="any" inputmode="decimal"></label>
-    <label class="field"><span>Avg daily turnover</span>
-      <select name="min_avg_turnover"><option value="">Any</option><option value="1000000">Rs 10 lakh or more</option>
-        <option value="10000000">Rs 1 crore or more</option><option value="50000000">Rs 5 crore or more</option></select></label>
-    <label class="field"><span>RSI from</span><input type="number" name="min_rsi" min="0" max="100" step="any"></label>
-    <label class="field"><span>RSI to</span><input type="number" name="max_rsi" min="0" max="100" step="any"></label>
-    <label class="field"><span>P/E at most</span><input type="number" name="max_pe" min="0" step="any" title="Latest close ÷ reported EPS (Merolagani); stocks with no or negative EPS are excluded"></label>
-    <label class="field"><span>P/B at most</span><input type="number" name="max_pbv" min="0" step="any" title="Latest close ÷ reported book value per share"></label>
-    <label class="field"><span>Trend</span>
-      <select name="trend"><option value="">Any</option><option value="up">Up</option><option value="sideways">Sideways</option><option value="down">Down</option></select></label>
-    <label class="scr-check"><input type="checkbox" name="include_not_traded" value="1"> <span>Include stocks that didn't trade in the latest session</span></label>
-  </form>
-  <p class="text-dim scr-rule" id="scr-rule"></p>
-</div>
+<div class="scr-layout">
+  <aside class="scr-filters" id="scr-filters" aria-labelledby="scr-filters-title">
+    <div class="scr-filters-head">
+      <h2 id="scr-filters-title">Filters</h2>
+      <button type="button" class="btn-link-sm" id="scr-reset">Clear all</button>
+    </div>
+    <form id="scr-form" class="scr-form" autocomplete="off">
+      <label class="field wide"><span>Sector</span>
+        <select name="sector"><option value="">All sectors</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Price from (Rs)</span><input type="number" name="min_price" min="0" step="any" inputmode="decimal"></label>
+      <label class="field"><span>Price to (Rs)</span><input type="number" name="max_price" min="0" step="any" inputmode="decimal"></label>
+      <label class="field wide"><span>Avg daily turnover</span>
+        <select name="min_avg_turnover"><option value="">Any</option><option value="1000000">Rs 10 lakh or more</option>
+          <option value="10000000">Rs 1 crore or more</option><option value="50000000">Rs 5 crore or more</option></select></label>
+      <label class="field"><span>RSI from</span><input type="number" name="min_rsi" min="0" max="100" step="any" inputmode="decimal"></label>
+      <label class="field"><span>RSI to</span><input type="number" name="max_rsi" min="0" max="100" step="any" inputmode="decimal"></label>
+      <label class="field"><span>P/E at most</span><input type="number" name="max_pe" min="0" step="any" inputmode="decimal" title="Latest close ÷ reported EPS (Merolagani); stocks with no or negative EPS are excluded"></label>
+      <label class="field"><span>P/B at most</span><input type="number" name="max_pbv" min="0" step="any" inputmode="decimal" title="Latest close ÷ reported book value per share"></label>
+      <label class="field wide"><span>Trend</span>
+        <select name="trend"><option value="">Any</option><option value="up">Up</option><option value="sideways">Sideways</option><option value="down">Down</option></select></label>
+      <label class="scr-check"><input type="checkbox" name="include_not_traded" value="1"> <span>Include stocks that didn't trade in the latest session</span></label>
+    </form>
+    <div class="scr-sheet-foot">
+      <button type="button" class="btn-ghost-sm" id="scr-sheet-reset">Clear</button>
+      <button type="button" class="btn-primary-nepse" id="scr-sheet-done">Show results</button>
+    </div>
+  </aside>
+  <div class="sheet-backdrop" id="scr-backdrop"></div>
 
-<div class="card-panel">
-  <div class="card-head">
-    <h3 id="scr-title">Results</h3>
-    <a class="btn-ghost-sm" id="scr-compare" href="#" style="display:none;">Compare selected</a>
-  </div>
-  <div class="table-scroll"><table class="data-table scr-table" id="scr-table"></table></div>
-  <p class="text-dim report-scope" id="scr-meta"></p>
+  <section class="card-panel scr-results" aria-labelledby="scr-title">
+    <div class="scr-presets" id="scr-presets" role="group" aria-label="Screens">
+      <button type="button" class="scr-chip active" data-preset="">All stocks</button>
+      {% for p in presets %}<button type="button" class="scr-chip" data-preset="{{ p.key }}" title="{{ p.rule }}">{{ p.label }}</button>{% endfor %}
+    </div>
+    <p class="scr-rule" id="scr-rule"></p>
+    <div class="card-head" style="margin-top: var(--sp-4);">
+      <div class="card-title-row"><h3 id="scr-title">Results</h3><span class="src-badge" id="scr-asof"></span></div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn-ghost-sm scr-open-filters" id="scr-open-filters" aria-controls="scr-filters" aria-expanded="false">Filters <span class="scr-count" id="scr-count"></span></button>
+        <a class="btn-ghost-sm" id="scr-compare" href="#" style="display:none;">Compare selected</a>
+      </div>
+    </div>
+    <div class="scr-scroll"><table class="data-table scr-table" id="scr-table"></table></div>
+    <p class="report-scope" id="scr-meta"></p>
+  </section>
 </div>
 {% endblock %}
 {% block scripts %}

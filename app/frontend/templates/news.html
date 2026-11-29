@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}News &amp; announcements · NEPSE Intelligence{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/research.css') }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="eyebrow">Market information</div>
-    <h1>News &amp; announcements</h1>
+        <h1>News &amp; announcements</h1>
     <p class="page-sub">Company announcements (results, dividends, book closures, general meetings, right shares) and market news headlines,
       collected daily. Each item links to the original; categories and short notes come from fixed keyword rules.</p>
   </div>
@@ -26,6 +26,13 @@
     <label class="field"><span>Company or word</span><input type="search" name="q" value="{{ q }}" placeholder="e.g. NABIL or dividend"></label>
     <button type="submit" class="btn-primary-nepse sm">Filter</button>
   </form>
+  {%- set top_cats = categories[:8] -%}
+  <nav class="chip-row news-chips" aria-label="Categories">
+    <a class="chip-link{% if not category %} active{% endif %}" href="{{ url_for('main.news_page', kind=kind or None, q=q or None) }}" {% if not category %}aria-current="true"{% endif %}>All</a>
+    {% for key, label, n in top_cats %}
+    <a class="chip-link{% if key == category %} active{% endif %}" href="{{ url_for('main.news_page', kind=kind or None, category=key, q=q or None) }}" {% if key == category %}aria-current="true"{% endif %}>{{ label }} <span class="n">{{ n }}</span></a>
+    {% endfor %}
+  </nav>
 </div>
 
 <div class="card-panel">
@@ -43,17 +50,21 @@
   <p class="text-dim report-scope" id="news-list" style="margin:0 0 10px;">
     Showing {{ first + 1 }}–{{ first + shown|length }} of {{ all_items|length }}{% if data.count > all_items|length %} newest ({{ data.count }} collected in all){% endif %}.
     Last collected {{ (data.updated_at or '')[:16]|replace('T', ' ') }} UTC.</p>
+  <p class="news-source">Headlines from {{ data.source or 'ShareSansar' }}. Each one opens the original page.</p>
+  {% for day, items in shown | groupby('date') | reverse %}
+  <h2 class="news-day">{{ day }}</h2>
   <ul class="news-list">
-    {% for n in shown %}
+    {% for n in items %}
     <li>
       <span class="news-cat cat-{{ n.category }}">{{ n.category_label }}</span>
-      {% if n.ticker %}<a class="news-ticker" href="{{ url_for('main.stock_detail', ticker=n.ticker) }}">{{ n.ticker }}</a>{% endif %}
-      <a href="{{ n.url }}" target="_blank" rel="noopener">{{ n.title }}</a>
-      <span class="cmp-sub">{{ n.date }} · {{ 'Announcement' if n.kind == 'announcement' else 'News' }} · {{ n.source }}</span>
+      {% if n.ticker %}<a class="news-ticker" href="{{ url_for('main.stock_detail', ticker=n.ticker) }}" title="Open the {{ n.ticker }} stock page">{{ n.ticker }}</a>{% endif %}
+      <a class="news-title" href="{{ n.url }}" target="_blank" rel="noopener">{{ n.title }}</a>
+      <span class="cmp-sub">{{ 'Announcement' if n.kind == 'announcement' else 'News' }} · {{ n.source }}</span>
       {% if n.note %}<span class="news-note">{{ n.note }}</span>{% endif %}
     </li>
     {% endfor %}
   </ul>
+  {% endfor %}
   {% if pages > 1 %}
   <nav class="pager news-pager" aria-label="News pages">
     {% if page > 1 %}<a href="{{ page_url(page - 1) }}" rel="prev">‹ Previous</a>{% else %}<span class="disabled">‹ Previous</span>{% endif %}
@@ -70,7 +81,11 @@
   </nav>
   {% endif %}
   {% else %}
-  <p class="text-dim">{% if data.updated_at %}No items match these filters.{% else %}No announcements have been collected yet. They are gathered after each trading day.{% endif %}</p>
+  {% if data.updated_at %}
+  <div class="ui-empty"><p>No headlines match these filters.</p><a class="btn-ghost-sm" href="{{ url_for('main.news_page') }}">Clear filters</a></div>
+  {% else %}
+  <div class="ui-empty"><p>No announcements have been collected yet. They are gathered after each trading day.</p></div>
+  {% endif %}
   {% endif %}
   <p class="limitation-note">Headlines and links from {{ data.source or 'ShareSansar' }}; open the link for the full text. Categories, company tags and notes
     are added by keyword rules, so check the original before acting on anything. Nothing here is investment advice.</p>
