@@ -164,8 +164,8 @@ function renderBacktestChart(canvasId, rows) {
   _registerThemeRedraw("backtest", () => renderBacktestChart(canvasId, rows));
 }
 
-let _priceChartInstance = null;
-let _priceChartFullHistory = [];
+
+
 
 // ShareHub-style crosshair: a dashed vertical + horizontal line through the
 // hovered point, plus a small value badge on the y-axis. Chart.js has no
@@ -223,85 +223,8 @@ const crosshairPlugin = {
   },
 };
 
-function renderPriceChart(canvasId, history) {
-  const ctx = document.getElementById(canvasId);
-  if (!ctx || !history || !history.length) return;
 
-  // NOTE: do NOT reassign _priceChartFullHistory here. This function is called
-  // with an already-sliced subset (e.g. the last 5 rows for "1W"), and it used
-  // to overwrite the full history with that slice -- so clicking 1W and then
-  // 1M would slice(-30) off only 5 remaining rows and silently keep showing
-  // the 1W chart until a full page reload restored the full history.
-  // _priceChartFullHistory is the single source of truth and is only ever
-  // set once, in loadStockDetail() after the /api/forecast fetch.
 
-  if (_priceChartInstance) {
-    _priceChartInstance.destroy();
-  }
-  _priceChartInstance = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: history.map(h => h.date),
-      datasets: [{
-        label: "Close Price",
-        data: history.map(h => h.close),
-        borderColor: CHART_COLORS.accent,
-        backgroundColor: "rgba(29,111,214,0.06)",
-        fill: true,
-        tension: 0.15,
-        pointRadius: 0,
-        pointHitRadius: 12,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { right: 44 } },
-      interaction: { mode: "index", intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title(items) {
-              const h = history[items[0].dataIndex];
-              return h ? h.date : "";
-            },
-            label(item) {
-              const h = history[item.dataIndex];
-              const vol = h && h.volume != null ? h.volume.toLocaleString() : "—";
-              return [`Price  Rs. ${item.parsed.y.toFixed(2)}`, `Vol  ${vol}`];
-            },
-          },
-        },
-      },
-      scales: {
-        x: { ticks: { maxTicksLimit: _isPhone() ? 4 : 10, maxRotation: 0,
-                      // "2026-03-25" -> "Mar 26" on phones so labels don't collide
-                      callback: function (v) { const l = this.getLabelForValue(v); return _isPhone() ? _shortDate(l) : l; } } },
-        y: { title: { display: !_isPhone(), text: "Price (NPR)" } },
-      },
-    },
-    plugins: [crosshairPlugin],
-  });
-  _registerThemeRedraw("price", () => renderPriceChart(canvasId, history));
-}
-
-function applyPricePeriod(days) {
-  const slice = days > 0 ? _priceChartFullHistory.slice(-days) : _priceChartFullHistory;
-  renderPriceChart("price-chart", slice);
-}
-
-function wirePeriodToggle() {
-  const wrap = document.getElementById("period-toggle");
-  if (!wrap) return;
-  wrap.querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      wrap.querySelectorAll("button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      applyPricePeriod(parseInt(btn.dataset.days, 10));
-    });
-  });
-}
 
 function setSignalBadge(signalData) {
   const badge = document.getElementById("signal-badge");
@@ -331,19 +254,8 @@ function setSignalBadge(signalData) {
 }
 
 async function loadStockDetail(ticker) {
-  wirePeriodToggle();
-
-  try {
-    const histResp = await fetch(`/api/forecast/${ticker}`);
-    const histData = await histResp.json();
-    // initial render honors whichever period button starts active (default 6M)
-    const activeBtn = document.querySelector("#period-toggle button.active");
-    const days = activeBtn ? parseInt(activeBtn.dataset.days, 10) : 0;
-    _priceChartFullHistory = histData.history || [];
-    applyPricePeriod(days);
-  } catch (e) {
-    console.error("Failed to load price history", e);
-  }
+  // Daily candles and volume (stock.js, TradingView Lightweight Charts)
+  if (typeof initStockChart === "function") initStockChart(ticker);
 
   try {
     const sigResp = await fetch(`/api/signal/${ticker}`);
@@ -1163,7 +1075,7 @@ function renderLiveIndexChart(rawSeries, indexInfo) {
 // the dashboard uses -- so this adds no extra load on NEPSE.
 
 function _fmtRs(v) {
-  return v == null ? "—" : `Rs. ${v}`;
+  return v == null ? "—" : `Rs ${_px(v)}`;
 }
 
 function _fmtInt(v) {
@@ -1183,18 +1095,7 @@ function renderLiveQuote(q) {
   _setText("q-ltp", _fmtRs(q.ltp));
 
   const chgEl = document.getElementById("q-change");
-  if (chgEl) {
-    if (q.change == null && q.change_pct == null) {
-      chgEl.textContent = "";
-    } else {
-      const up = (q.change ?? q.change_pct ?? 0) >= 0;
-      const sign = up ? "+" : "";
-      const pts = q.change == null ? "" : `${sign}${q.change}`;
-      const pct = q.change_pct == null ? "" : ` (${sign}${q.change_pct}%)`;
-      chgEl.textContent = `${pts}${pct}`.trim();
-      chgEl.className = "chg " + (up ? "pos" : "neg");
-    }
-  }
+  if (chgEl) chgEl.innerHTML = (q.change == null && q.change_pct == null) ? "" : _chgHTML(q.change_pct, q.change);
 
   _setText("q-open", _fmtRs(q.open));
   _setText("q-high", _fmtRs(q.high));
@@ -1209,9 +1110,9 @@ function renderLiveQuote(q) {
     _setText("q-avg", _fmtRs(q.avg_price));
   }
 
-  const label = q.stale ? "delayed"
-    : q.market_open === false ? "market closed"
-    : "live";
+  const label = q.stale ? "Delayed"
+    : q.market_open === false ? "Market closed"
+    : "Live";
   const srcEl = document.getElementById("q-source");
   if (srcEl) {
     srcEl.textContent = label;

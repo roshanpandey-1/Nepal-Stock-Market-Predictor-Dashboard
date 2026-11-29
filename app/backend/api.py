@@ -44,27 +44,35 @@ def _read_feature_rows(ticker):
         return list(csv.DictReader(f))
 
 
+# One trading year of daily candles for the stock page chart (NEPSE trades ~5 days a week).
+PRICE_HISTORY_DAYS = 260
+
+
+def _num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 @api.route("/forecast/<ticker>")
 def forecast(ticker):
-    """Recent price history for the chart. (No forecasting model has been
-    built/validated in this project yet -- see README -- so this honestly
-    returns historical closes, not a prediction.)"""
+    """Recent daily price history for the stock page chart: date, open, high,
+    low, close and volume, exactly as stored in the processed data (nothing is
+    adjusted or filled in). The name is historical -- this returns past prices,
+    not a prediction."""
     ticker = ticker.upper()
     rows = _read_feature_rows(ticker)
     if rows is None:
         return jsonify({"ticker": ticker, "history": [], "status": "ticker not found"}), 404
 
-    recent = rows[-180:]
     history = []
-    for r in recent:
-        if not r.get("Close"):
+    for r in rows[-PRICE_HISTORY_DAYS:]:
+        close = _num(r.get("Close"))
+        if close is None:
             continue
-        entry = {"date": r["Date"], "close": float(r["Close"])}
-        try:
-            entry["volume"] = float(r["Volume"])
-        except (KeyError, ValueError, TypeError):
-            entry["volume"] = None
-        history.append(entry)
+        history.append({"date": r["Date"], "open": _num(r.get("Open")), "high": _num(r.get("High")),
+                        "low": _num(r.get("Low")), "close": close, "volume": _num(r.get("Volume"))})
     return jsonify({"ticker": ticker, "history": history, "status": "historical_only"})
 
 
