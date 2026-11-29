@@ -56,7 +56,7 @@
 {%- macro panel(title, as_of_date=None, prov=None, id=None, stale=False) -%}
 <section class="card-panel"{% if id %} id="{{ id }}"{% endif %}>
   <div class="card-head">
-    <h3>{{ title }}</h3>
+    <h2>{{ title }}</h2>
     {%- if prov or as_of_date %}<div class="d-flex align-items-center gap-2">{{ provenance(prov) }}{{ as_of(as_of_date, stale) }}</div>{% endif %}
   </div>
   {{ caller() if caller }}

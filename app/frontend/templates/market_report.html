@@ -41,7 +41,7 @@
 </div>
 
 <section class="card-panel" aria-labelledby="lead-title">
-  <div class="card-head"><div class="card-title-row"><h3 id="lead-title">The session in brief</h3><span class="basis-chip basis-rules" title="Sentences written by fixed rules from the closing data">Rule</span></div></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="lead-title">The session in brief</h2><span class="basis-chip basis-rules" title="Sentences written by fixed rules from the closing data">Rule</span></div></div>
   <div class="bulletin-lead">{% for line in report.headline %}<p>{{ line }}</p>{% endfor %}</div>
   {% set tot = (b.advancing or 0) + (b.declining or 0) + (b.unchanged or 0) %}
   {% if tot %}
@@ -89,7 +89,7 @@
 {% if sec %}
 {% set span = [sec | map(attribute='median_1d_pct') | map('abs') | max, 0.01] | max %}
 <section class="card-panel" aria-labelledby="secbar-title">
-  <div class="card-head"><div class="card-title-row"><h3 id="secbar-title">Sectors on the day</h3><span class="basis-chip basis-calculated" title="Median change of each sector's tracked stocks">Calculated</span></div></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="secbar-title">Sectors on the day</h2><span class="basis-chip basis-calculated" title="Median change of each sector's tracked stocks">Calculated</span></div></div>
   <div class="sector-bars">
     {% for s in sec | sort(attribute='median_1d_pct', reverse=True) %}{% set w = (s.median_1d_pct | abs) / span * 50 %}
     <span class="name" title="{{ s.sector }}: {{ s.advancing }} rose, {{ s.declining }} fell">{{ s.sector }}</span>
@@ -102,7 +102,7 @@
 {% endif %}
 
 <div class="card-panel">
-  <h3>Last {{ report.recent_sessions|length }} sessions</h3>
+  <h2>Last {{ report.recent_sessions|length }} sessions</h2>
   <div class="chart-box"><canvas id="report-breadth-chart"></canvas></div>
   <p class="text-dim report-scope">Bars: stocks that rose and fell each session. Line: turnover of tracked stocks.</p>
 </div>
@@ -110,7 +110,7 @@
 <div class="row g-3">
   {% for title, rows in [('Top gainers', report.gainers), ('Top losers', report.losers)] %}
   <div class="col-12 col-lg-6"><div class="card-panel">
-    <h3>{{ title }}</h3>
+    <h2>{{ title }}</h2>
     <div class="table-scroll"><table class="data-table">
       <thead><tr><th>Stock</th><th>Sector</th><th class="num">Close</th><th class="num">Change</th></tr></thead>
       <tbody>{% for r in rows %}<tr><td>{{ stock_link(r.ticker) }}</td><td class="text-dim">{{ r.sector }}</td>
@@ -122,14 +122,14 @@
 
 <div class="row g-3">
   <div class="col-12 col-lg-6"><div class="card-panel">
-    <h3>Most active by turnover</h3>
+    <h2>Most active by turnover</h2>
     <div class="table-scroll"><table class="data-table">
       <thead><tr><th>Stock</th><th class="num">Turnover</th><th class="num">Change</th></tr></thead>
       <tbody>{% for r in report.top_turnover %}<tr><td>{{ stock_link(r.ticker) }}</td><td class="num">{{ rs_big(r.turnover) }}</td><td class="num">{{ pct(r.change_pct) }}</td></tr>{% endfor %}</tbody>
     </table></div>
   </div></div>
   <div class="col-12 col-lg-6"><div class="card-panel">
-    <h3>Unusual volume</h3>
+    <h2>Unusual volume</h2>
     {% if report.unusual_volume %}
     <div class="table-scroll"><table class="data-table">
       <thead><tr><th>Stock</th><th class="num">x usual volume</th><th class="num">Turnover</th><th class="num">Change</th></tr></thead>
@@ -142,7 +142,7 @@
 </div>
 
 <div class="card-panel">
-  <h3>Sector performance</h3>
+  <h2>Sector performance</h2>
   <div class="table-scroll"><table class="data-table">
     <thead><tr><th>Sector</th><th class="num">Traded</th><th class="num">Up / down</th><th class="num">Median today</th>
       <th class="num">Median 1W</th><th class="num">Median 1M</th><th class="num">Share of turnover</th></tr></thead>
@@ -158,18 +158,18 @@
 
 <div class="row g-3">
   <div class="col-12 col-lg-6"><div class="card-panel">
-    <h3>Observations</h3>
+    <h2>Observations</h2>
     <ul class="report-list">{% for o in report.observations %}<li>{{ o }}</li>{% endfor %}</ul>
   </div></div>
   <div class="col-12 col-lg-6"><div class="card-panel">
-    <h3>Risks to keep in mind</h3>
+    <h2>Risks to keep in mind</h2>
     <ul class="report-list risk">{% for o in report.risks %}<li>{{ o }}</li>{% endfor %}</ul>
   </div></div>
 </div>
 
 {% if report.announcements and report.announcements.count %}
 <div class="card-panel">
-  <div class="card-head"><h3>Company announcements that day ({{ report.announcements.count }})</h3>
+  <div class="card-head"><h2>Company announcements that day ({{ report.announcements.count }})</h2>
     <a class="btn-ghost-sm" href="{{ url_for('main.news_page', kind='announcement') }}">All announcements →</a></div>
   <ul class="news-list">
     {% for n in report.announcements['items'] %}

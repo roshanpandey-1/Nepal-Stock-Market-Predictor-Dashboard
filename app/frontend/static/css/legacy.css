@@ -389,7 +389,7 @@ button.breadth-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 #pf-forecast > .row { margin-bottom: 22px; }
 #pf-forecast > .row > [class*="col-"] > .card-panel { margin-bottom: 0; }
 #pf-forecast .card-panel { padding: 22px 24px; }
-#pf-forecast .card-panel h3 { margin-bottom: 16px; }
+#pf-forecast .card-panel h2, #pf-forecast .card-panel h3 { margin-bottom: 16px; }
 .fc-table th, .fc-table td { padding: 13px 16px; }
 .fc-table thead th { padding-top: 6px; padding-bottom: 12px; }
 .fc-table tfoot td { padding-top: 15px; }
@@ -517,8 +517,8 @@ details#explain-details > summary::-webkit-details-marker { color: var(--text-di
 .an-sec { padding: 12px 0; border-top: 1px solid var(--border); }
 .an-grid > .an-sec { border-top: 1px solid var(--border); }
 .an-sec-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.an-sec-head h4 { font-size: 0.95rem; font-weight: 700; color: var(--heading); margin: 0; }
-.an-sec h5 { font-size: 0.82rem; font-weight: 700; margin: 0 0 6px; }
+.an-sec-head h3, .an-sec-head h4 { font-size: 0.95rem; font-weight: 700; color: var(--heading); margin: 0; }
+.an-sec h4, .an-sec h5 { font-size: 0.82rem; font-weight: 700; margin: 0 0 6px; }
 .an-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
 .an-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .an-lines { margin: 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.55; }
@@ -580,8 +580,8 @@ details#explain-details > summary::-webkit-details-marker { color: var(--text-di
 .cmp-table tr.cmp-model td { border-top: 2px solid var(--border); }
 .cmp-rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .cmp-rel-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
-.cmp-rel-card h4 { font-size: 1rem; margin: 0 0 8px; }
-.cmp-rel-card h5 { font-size: 0.8rem; font-weight: 700; margin: 10px 0 4px; }
+.cmp-rel-card h3, .cmp-rel-card h4 { font-size: 1rem; margin: 0 0 8px; }
+.cmp-rel-card h4, .cmp-rel-card h5 { font-size: 0.8rem; font-weight: 700; margin: 10px 0 4px; }
 .trend-up { color: var(--green); font-weight: 600; } .trend-down { color: var(--red); font-weight: 600; } .trend-sideways { color: var(--text-dim); }
 .scr-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .scr-chip { border: 1px solid var(--border); background: var(--card-bg); color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; cursor: pointer; }

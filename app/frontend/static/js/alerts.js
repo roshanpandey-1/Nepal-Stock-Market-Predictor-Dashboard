@@ -37,7 +37,7 @@ async function initAlertsPage() {
         return;
       }
       list.innerHTML = `<div class="table-scroll"><table class="data-table an-table stack-sm"><thead><tr><th>Stock</th><th>Alert when</th>
-        <th>Status</th><th>Last alert</th><th></th></tr></thead><tbody>
+        <th>Status</th><th>Last alert</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
         ${d.alerts.map((a) => `<tr>
           <td class="stack-head"><a href="/stock/${encodeURIComponent(a.ticker)}">${_esc(a.ticker)}</a></td>
           <td class="stack-full" data-label="Alert when">${_esc(a.description)}</td>

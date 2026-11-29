@@ -51,7 +51,7 @@
 {# ---------- Chart first ---------- #}
 <section class="card-panel stock-chart-panel" id="sec-chart" aria-labelledby="chart-title">
   <div class="card-head stock-chart-head">
-    <div class="card-title-row"><h3 id="chart-title">Daily price, last year</h3>{{ ui.provenance('data', 'Prices as published; nothing is adjusted or filled in') }}</div>
+    <div class="card-title-row"><h2 id="chart-title">Daily price, last year</h2>{{ ui.provenance('data', 'Prices as published; nothing is adjusted or filled in') }}</div>
     <div class="stock-chart-controls">
       <div class="seg-tabs" id="chart-range" role="group" aria-label="Time range">
         <button type="button" data-range="1W">1W</button>
@@ -67,7 +67,8 @@
     </div>
   </div>
   <div class="chart-legend" id="chart-legend" aria-live="off">&nbsp;</div>
-  <div class="stock-chart" id="stock-chart" role="img" aria-label="Daily candles and volume for {{ ticker }}"></div>
+  <p class="visually-hidden">Daily candles and volume for {{ ticker }}. The line above the chart reads out the open, high, low, close, change and volume of the latest day, or of the day under the pointer.</p>
+  <div class="stock-chart" id="stock-chart"></div>
   <div id="stock-chart-msg"></div>
   <p class="panel-foot" id="chart-foot">
     End-of-day prices from ShareSansar, one candle per trading day, with volume below. <span id="chart-odd"></span>
@@ -78,7 +79,7 @@
 
 {# ---------- Latest session figures ---------- #}
 <section class="card-panel" id="sec-day" aria-labelledby="day-title">
-  <div class="card-head"><div class="card-title-row"><h3 id="day-title">Latest session</h3>{{ ui.provenance('data', 'As published by NEPSE (live) or in our end-of-day data') }}</div></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="day-title">Latest session</h2>{{ ui.provenance('data', 'As published by NEPSE (live) or in our end-of-day data') }}</div></div>
   <div class="day-grid">
     {{ ui.figure("Open", ('Rs ' ~ '{:,.2f}'.format(quote.open)) if quote else None, small=True, value_id="q-open") }}
     {{ ui.figure("High", ('Rs ' ~ '{:,.2f}'.format(quote.high)) if quote else None, small=True, value_id="q-high") }}
@@ -101,7 +102,7 @@
 {% if has_history %}
 {# ---------- Model signal and why ---------- #}
 <section class="card-panel" id="sec-signal" aria-labelledby="signal-title">
-  <div class="card-head"><div class="card-title-row"><h3 id="signal-title">Model signal</h3>{{ ui.provenance('model', 'From the sector model, tested out of sample') }}</div><a class="card-link" href="{{ url_for('main.backtest') }}">How it was tested</a></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="signal-title">Model signal</h2>{{ ui.provenance('model', 'From the sector model, tested out of sample') }}</div><a class="card-link" href="{{ url_for('main.backtest') }}">How it was tested</a></div>
   <div class="signal-grid">
     <div>
       <div class="value" id="signal-badge">Loading…</div>
@@ -121,14 +122,14 @@
 
 {# ---------- Analysis report ---------- #}
 <section class="card-panel" id="analysis-panel" aria-labelledby="analysis-title">
-  <div class="card-head"><div class="card-title-row"><h3 id="analysis-title">Stock analysis report</h3>{{ ui.provenance('rules', 'Indicators computed here, read by fixed rules') }}</div></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="analysis-title">Stock analysis report</h2>{{ ui.provenance('rules', 'Indicators computed here, read by fixed rules') }}</div></div>
   <div id="analysis-body"><span class="text-dim">Building the report&hellip;</span></div>
 </section>
 
 <div class="row g-3">
   <div class="col-12 col-lg-6">
     <div class="card-panel" id="fundamentals-panel">
-      <div class="card-head"><h3>Reported fundamentals</h3><span class="basis-chip basis-data" title="Figures as published by an external source">Reported</span></div>
+      <div class="card-head"><h2>Reported fundamentals</h2><span class="basis-chip basis-data" title="Figures as published by an external source">Reported</span></div>
       {% if fundamentals %}{% set f = fundamentals %}
       <div class="table-scroll"><table class="data-table an-table">
         <tbody>
@@ -156,7 +157,7 @@
   </div>
   <div class="col-12 col-lg-6">
     <div class="card-panel" id="news-panel">
-      <div class="card-head"><h3>Announcements &amp; news</h3><a class="btn-ghost-sm" href="{{ url_for('main.news_page', q=ticker) }}">All →</a></div>
+      <div class="card-head"><h2>Announcements &amp; news</h2><a class="btn-ghost-sm" href="{{ url_for('main.news_page', q=ticker) }}">All →</a></div>
       {% if news and news['items'] %}
       <ul class="news-list">
         {% for n in news['items'] %}
@@ -175,7 +176,7 @@
 </div>
 
 <div class="card-panel" id="forecast-panel" style="display:none;">
-  <div class="card-head"><div class="card-title-row"><h3>30-day price range</h3>{{ ui.provenance('model', 'Prophet statistical range, tested on past data') }}</div></div>
+  <div class="card-head"><div class="card-title-row"><h2>30-day price range</h2>{{ ui.provenance('model', 'Prophet statistical range, tested on past data') }}</div></div>
   <div class="limitation-note" style="margin-bottom:12px;">
     {% if forecast_evidence %}{% set e = forecast_evidence %}
     <strong>{{ e.headline }}</strong> Tested on {{ e.stocks }} stocks from {{ e.start_dates }} past start dates

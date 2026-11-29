@@ -130,7 +130,7 @@ async function initWatchlistPage() {
       }
       // On phones the table becomes labelled blocks (stack-sm), like holdings and alerts.
       body.innerHTML = `<div class="table-responsive"><table class="data-table stack-sm">
-        <thead><tr><th>Symbol</th><th>Company</th><th>Sector</th><th class="num">LTP</th><th class="num">Change</th><th>Signal</th><th></th></tr></thead>
+        <thead><tr><th>Symbol</th><th>Company</th><th>Sector</th><th class="num">LTP</th><th class="num">Change</th><th>Signal</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>${items.map(r => `<tr>
           <td class="stack-head"><a href="/stock/${encodeURIComponent(r.ticker)}">${_esc(r.ticker)}</a></td>
           <td class="stack-full text-dim">${_esc(r.name)}</td>
@@ -220,7 +220,7 @@ function _renderPortfolio(d) {
       <thead><tr><th>#</th><th>Scrip</th><th class="num">Balance</th>
         <th class="num">Last close</th><th class="num">Value at close</th><th class="num">LTP</th><th class="num">Value at LTP</th>
         <th class="num">Avg buy</th><th class="num">Profit / loss</th>
-        <th class="num">Today</th><th>Signal</th><th></th></tr></thead>
+        <th class="num">Today</th><th>Signal</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>${d.holdings.map((r, i) => `<tr>
         <td class="text-dim stack-hide">${i + 1}</td>
         <td class="stack-head"><a href="/stock/${encodeURIComponent(r.ticker)}" title="${_esc(r.name)}">${_esc(r.ticker)}</a>

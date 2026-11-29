@@ -20,11 +20,11 @@
   padding: var(--sp-5);
   margin-bottom: var(--sp-4);
 }
-.card-panel h3 { font-size: var(--fs-lead); line-height: 24px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-4); }
+.card-panel h2, .card-panel h3 { font-size: var(--fs-lead); line-height: 24px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-4); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.card-head h3 { margin: 0 !important; }
+.card-head h2, .card-head h3 { margin: 0 !important; }
 .card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--sp-2); min-width: 0; }
-.card-title-row h3 { margin: 0 !important; }
+.card-title-row h2, .card-title-row h3 { margin: 0 !important; }
 .panel-foot { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
 
 /* --- Figure (label, value, hint) -------------------------------------- */
@@ -72,12 +72,13 @@ table.data-table td a { font-weight: 600; }
 table.data-table .num, table.data-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); border-bottom: none; font-weight: 600; }
 .table-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-responsive { position: relative; }
 .table-scroll table { min-width: 100%; }
 
 /* --- Signal badges (Buy / Sell / Hold) and reliability tags ------------ */
 .badge-pill { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; }
 .badge-pill.sm { padding: 1px 8px; font-size: var(--fs-caption); line-height: var(--lh-caption); }
-.badge-pill.is-muted { opacity: 0.5; }
+.badge-pill.is-muted { color: var(--c-ink-muted); background: transparent; border-style: dashed; }
 .badge-buy  { background: var(--c-up-soft);   color: var(--c-up);        border: 1px solid var(--c-up); }
 .badge-sell { background: var(--c-down-soft); color: var(--c-down);      border: 1px solid var(--c-down); }
 .badge-hold { background: var(--c-raised);    color: var(--c-ink-muted); border: 1px solid var(--c-hairline-strong); }
@@ -172,7 +173,7 @@ table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); bord
 /* --- Form fields --------------------------------------------------------- */
 .field { display: block; margin-bottom: var(--sp-3); }
 .field > span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; color: var(--c-ink-muted); margin-bottom: var(--sp-1); }
-.field > span em { font-weight: 400; font-style: normal; opacity: 0.85; }
+.field > span em { font-weight: 400; font-style: normal; }
 .field input, .add-row input {
   width: 100%; padding: 9px var(--sp-3); font: inherit; font-size: var(--fs-body); color: var(--c-ink);
   background: var(--c-panel); border: 1px solid var(--c-hairline-strong); border-radius: var(--r-control);
@@ -225,10 +226,18 @@ table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); bord
 @media (max-width: 640px) {
   .page-head { margin-bottom: var(--sp-4); }
   .card-panel { padding: var(--sp-4); margin-bottom: var(--sp-3); }
-  .card-panel h3 { margin-bottom: var(--sp-3); }
+  .card-panel h2, .card-panel h3 { margin-bottom: var(--sp-3); }
   .stat-tile { padding: var(--sp-3); }
   .stat-tile .value { font-size: 20px; line-height: 26px; }
   .stat-tile.sm .value { font-size: 16px; line-height: 22px; }
   table.data-table th, table.data-table td { padding: 10px 6px; }
   .limitation-note { padding: 10px var(--sp-3); font-size: var(--fs-label); line-height: 20px; }
 }
+
+/* --- Accessibility polish --------------------------------------------------- */
+/* Links inside running text are underlined, so they don't rely on colour alone. */
+p a:not([class]), li a:not([class]), .an-note a, .auth-alt a, .cmp-rel-card h3 a, .rel-text a, .forgot-link a {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+}
+.pager .disabled { opacity: 1 !important; color: var(--c-ink-muted) !important; border-style: dashed !important; }
+.visually-hidden-focusable:not(:focus):not(:focus-within) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; }

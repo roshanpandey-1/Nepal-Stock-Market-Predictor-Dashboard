@@ -62,3 +62,5 @@ table, .num, .tnum, .stat-tile .value, .figure-value { font-variant-numeric: tab
     scroll-behavior: auto !important;
   }
 }
+
+code { color: var(--c-ink); background: var(--c-raised); border: 1px solid var(--c-hairline); border-radius: 3px; padding: 0 4px; font-size: 0.9em; }

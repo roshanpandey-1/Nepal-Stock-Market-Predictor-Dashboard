@@ -21,7 +21,7 @@ function _renderPortfolioInsights(box, d) {
   const c = d.concentration, r = d.risk;
   let html = `<p class="an-asof">As of the ${_esc(d.as_of || "latest")} session. ${_esc(d.basis)}</p>`;
 
-  html += `<h4 class="pi-h">How spread out is it?</h4>`;
+  html += `<h3 class="pi-h">How spread out is it?</h3>`;
   if (c) {
     html += `<div class="row g-2 mb-2">
       ${_piTile("Largest holding", `${_esc(c.largest.ticker)} <small>${_pct(c.largest.share_pct)}</small>`)}
@@ -35,7 +35,7 @@ function _renderPortfolioInsights(box, d) {
     html += `<p class="text-dim">Not enough priced holdings to measure this.</p>`;
   }
 
-  html += `<h4 class="pi-h">How bumpy has it been?</h4>`;
+  html += `<h3 class="pi-h">How bumpy has it been?</h3>`;
   if (r) {
     const vs = (mine, med) => med == null ? "" : `median tracked stock ${_esc(_signedPct(med))}`;
     html += `<div class="row g-2 mb-2">
@@ -57,7 +57,7 @@ function _renderPortfolioInsights(box, d) {
     html += `<p class="text-dim">Needs at least 60 sessions of price history for your holdings.</p>`;
   }
 
-  html += `<h4 class="pi-h">Each holding</h4><div class="table-scroll"><table class="data-table an-table">
+  html += `<h3 class="pi-h">Each holding</h4><div class="table-scroll"><table class="data-table an-table">
     <thead><tr><th>Stock</th><th>Trend</th><th class="num">RSI</th><th class="num">1 month</th><th>Worth a look</th></tr></thead><tbody>
     ${d.holdings.map((h) => `<tr><td><a href="/stock/${encodeURIComponent(h.ticker)}" title="${_esc(h.name || "")}">${_esc(h.ticker)}</a></td>
       <td>${_esc(h.trend || "—")}</td><td class="num">${h.rsi_14 == null ? "—" : h.rsi_14}</td>
@@ -90,7 +90,7 @@ async function initPortfolioInsights() {
 function _renderWatchlistInsights(box, d) {
   if (d.empty) { box.innerHTML = ""; return; }
   const s = d.summary;
-  let html = `<div class="card-head"><div class="card-title-row"><h3>Watchlist check</h3><span class="basis-chip basis-rules" title="Fixed rules on end-of-day data">Rule</span></div></div><p class="an-asof">As of the ${_esc(d.as_of || "latest")} session. ${_esc(d.basis)}</p>`;
+  let html = `<div class="card-head"><div class="card-title-row"><h2>Watchlist check</h2><span class="basis-chip basis-rules" title="Fixed rules on end-of-day data">Rule</span></div></div><p class="an-asof">As of the ${_esc(d.as_of || "latest")} session. ${_esc(d.basis)}</p>`;
   const bits = [];
   if (s.biggest_gain) bits.push(`Biggest gain: <strong>${_esc(s.biggest_gain.ticker)}</strong> ${_esc(_signedPct(s.biggest_gain.change_pct))}`);
   if (s.biggest_fall) bits.push(`Biggest fall: <strong>${_esc(s.biggest_fall.ticker)}</strong> ${_esc(_signedPct(s.biggest_fall.change_pct))}`);

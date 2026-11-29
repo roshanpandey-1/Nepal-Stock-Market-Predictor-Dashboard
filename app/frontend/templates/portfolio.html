@@ -16,7 +16,7 @@
 <div class="row g-3">
   <div class="col-12">
     <div class="card-panel h-100">
-      <div class="card-head"><div class="card-title-row"><h3>Holdings</h3><span class="src-badge" id="pf-source">—</span></div></div>
+      <div class="card-head"><div class="card-title-row"><h2>Holdings</h2><span class="src-badge" id="pf-source">—</span></div></div>
       <div class="table-responsive" id="holdings-wrap"><span class="text-dim">Loading…</span></div>
       <p class="text-dim mt-2 mb-0" style="font-size:0.74rem;">
         Last closing price is the previous session's close while the market is open; once it closes, LTP and last close are the same.
@@ -31,7 +31,7 @@
   </div>
   <div class="col-12">
     <div class="card-panel h-100">
-      <div class="card-head"><div class="card-title-row"><h3>By sector</h3><span class="basis-chip basis-calculated" title="Each sector's share of your value at last traded prices">Calculated</span></div></div>
+      <div class="card-head"><div class="card-title-row"><h2>By sector</h2><span class="basis-chip basis-calculated" title="Each sector's share of your value at last traded prices">Calculated</span></div></div>
       <div class="sector-bar" id="sector-bar" role="img" aria-label="Share of your portfolio by sector"></div>
       <div id="sector-legend" class="sector-key"></div>
     </div>
@@ -39,7 +39,7 @@
 </div>
 
 <div class="card-panel mt-3">
-  <div class="card-head"><div class="card-title-row"><h3>Portfolio check</h3><span class="basis-chip basis-rules" title="Fixed rules on your holdings and end-of-day data">Rule</span></div></div>
+  <div class="card-head"><div class="card-title-row"><h2>Portfolio check</h2><span class="basis-chip basis-rules" title="Fixed rules on your holdings and end-of-day data">Rule</span></div></div>
   <div id="pf-insights"><span class="text-dim">Loading…</span></div>
 </div>
 
@@ -66,17 +66,17 @@
   <div class="row g-3">
     <div class="col-xl-6">
       <div class="card-panel h-100">
-        <h3>Likely range by holding</h3>
+        <h2>Likely range by holding</h2>
         <p class="text-dim fc-help">Bar = the 80% range in 30 days, ◆ = the middle of the range, both measured from today's price.</p>
         <div class="chart-box" id="fc-range-box"><canvas id="fc-range-chart"></canvas></div>
       </div>
     </div>
     <div class="col-xl-6">
       <div class="card-panel h-100">
-        <h3 class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <h2 class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <span>Range over 30 days</span>
           <select id="fc-pick" class="form-select form-select-sm fc-pick" aria-label="Holding to chart"></select>
-        </h3>
+        </h2>
         <div class="fc-path-meta" id="fc-path-meta"></div>
         <div class="chart-box"><canvas id="fc-path-chart"></canvas></div>
       </div>
@@ -84,7 +84,7 @@
   </div>
 
   <div class="card-panel">
-    <h3>Range by holding</h3>
+    <h2>Range by holding</h2>
     <div class="table-scroll" id="fc-table"><span class="text-dim">Loading…</span></div>
     <p class="text-dim mt-2 mb-0" id="fc-foot" style="font-size:0.74rem;"></p>
   </div>
@@ -92,7 +92,7 @@
 
 <section id="pf-ideas" role="tabpanel" aria-labelledby="tab-ideas" hidden>
   <div class="card-panel">
-    <h3>Ideas to research</h3>
+    <h2>Ideas to research</h2>
     <p class="text-dim fc-help" id="ideas-basis"></p>
     <div id="ideas-list" class="ideas-grid"><span class="text-dim">Loading…</span></div>
   </div>

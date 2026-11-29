@@ -9,16 +9,17 @@ function _computeChartColors() {
     const v = cs.getPropertyValue(name);
     return v && v.trim() ? v.trim() : fallback;
   };
-  const red = get("--red", "#ef4444");
+  // Fallbacks are the light-theme design tokens (tokens.css), used only if a variable is missing.
+  const red = get("--red", "#C23A28");
   return {
-    accent: get("--accent", "#1d6fd6"),
-    green: get("--green", "#22c55e"),
+    accent: get("--accent", "#3D47B8"),
+    green: get("--green", "#0B7A55"),
     red: red,
     redFillTransparent: _hexToRgba(red, 0.15),
-    amber: get("--amber", "#f5a623"),
-    grid: get("--border", "rgba(11,46,79,0.08)"),
-    text: get("--text-dim", "#6b7686"),
-    bg: get("--card-bg", "#ffffff"),
+    amber: get("--amber", "#8C5A00"),
+    grid: get("--border", "#DCE2E6"),
+    text: get("--text-dim", "#56636E"),
+    bg: get("--card-bg", "#FFFFFF"),
   };
 }
 
@@ -138,26 +139,32 @@ function renderBacktestChart(canvasId, rows) {
       labels: rows.map(r => r.sector),
       datasets: [
         {
-          label: "ML Strategy Return %",
+          label: "Model rule",
           data: rows.map(r => r.ml_return_pct),
           backgroundColor: CHART_COLORS.accent,
-          borderRadius: 4,
+          borderRadius: 2,
         },
         {
-          label: "Buy & Hold Return %",
+          label: "Buy and hold",
           data: rows.map(r => r.bnh_return_pct),
-          backgroundColor: CHART_COLORS.amber,
-          borderRadius: 4,
+          backgroundColor: CHART_COLORS.text,
+          borderRadius: 2,
         },
       ],
     },
     options: {
+      // Horizontal bars: sector names stay readable on phones instead of being rotated.
+      indexAxis: "y",
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { position: "top" } },
+      animation: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
+      plugins: {
+        legend: { position: "top", align: "start" },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.x > 0 ? "+" : ""}${c.parsed.x}%` } },
+      },
       scales: {
-        x: { ticks: { autoSkip: false, maxRotation: _isPhone() ? 60 : 30, minRotation: _isPhone() ? 60 : 30, font: { size: _isPhone() ? 10 : 12 } } },
-        y: { title: { display: true, text: "Return (%)" } },
+        x: { title: { display: true, text: "Return over the test window (%)" }, grid: { color: CHART_COLORS.grid } },
+        y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: _isPhone() ? 11 : 12 } } },
       },
     },
   });
@@ -1160,7 +1167,7 @@ function renderSubIndices(rows) {
     const sign = (r.change ?? 0) > 0 ? "+" : (r.change ?? 0) < 0 ? "−" : "";
     const tip = `${r.name}: ${_px(r.value)}${r.change == null ? "" : ` (${sign}${_px(Math.abs(r.change))} points)`}` +
       (r.model_sector ? `. This site has a ${r.model_sector} model.` : "");
-    const dot = r.model_sector ? `<span class="model-dot" aria-label="Modelled sector"></span>` : "";
+    const dot = r.model_sector ? `<span class="model-dot" role="img" aria-label="Modelled sector"></span>` : "";
     return `<div class="sec-tile ${k}" title="${_escapeHTML(tip)}">${dot}
       <span class="sec-name">${_escapeHTML(short(r.name))}</span>
       ${_chgHTML(pct)}
@@ -1703,3 +1710,35 @@ document.addEventListener("keydown", (e) => {
     input.select();
   }
 });
+
+// --- Accessibility: tables that scroll sideways get keyboard focus and a name -----
+(function () {
+  // Name a box after the nearest heading above it in its panel.
+  function label(box) {
+    const panel = box.closest("section, .card-panel") || document.body;
+    let name = "Table";
+    panel.querySelectorAll("h2, h3, h4").forEach((h) => {
+      if (h.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) name = h.textContent.trim();
+    });
+    return name;
+  }
+  function mark() {
+    const used = new Set(Array.from(document.querySelectorAll("[role=region][aria-label]")).map((e) => e.getAttribute("aria-label")));
+    document.querySelectorAll(".table-scroll, .table-responsive, .scr-scroll").forEach((box) => {
+      const scrolls = box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+      if (scrolls && !box.hasAttribute("tabindex")) {
+        box.setAttribute("tabindex", "0");
+        box.setAttribute("role", "region");
+        let name = `${label(box)} (scrolls)`, n = 2;
+        while (used.has(name)) name = `${label(box)}, table ${n++} (scrolls)`;
+        used.add(name);
+        box.setAttribute("aria-label", name);
+      }
+    });
+  }
+  let t = null;
+  const later = () => { clearTimeout(t); t = setTimeout(mark, 250); };
+  document.addEventListener("DOMContentLoaded", mark);
+  window.addEventListener("resize", later);
+  try { new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browsers */ }
+})();

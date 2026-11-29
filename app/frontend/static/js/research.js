@@ -32,7 +32,8 @@ const CMP_MAX = 5;
 // Series colours from the design tokens. Up/down colours are left out on purpose:
 // a stock's line colour must not read as "rising" or "falling".
 function _cmpColors() {
-  return [_rCss("--c-calc"), _rCss("--c-rule"), _rCss("--c-model"), _rCss("--c-ink"), _rCss("--c-ink-muted")];
+  // calc and model are both purple-ish in the dark theme, so they are kept apart (1st and 4th).
+  return [_rCss("--c-calc"), _rCss("--c-rule"), _rCss("--c-ink"), _rCss("--c-model"), _rCss("--c-ink-muted")];
 }
 
 function _cmpSyncUrl() {
@@ -140,9 +141,9 @@ function _cmpRenderRel(d) {
   document.getElementById("cmp-rel").innerHTML = d.tickers.map((t) => {
     const r = d.relative[t] || { strengths: [], weaknesses: [] };
     const li = (a, cls) => a.length ? `<ul class="an-obs ${cls}">${a.map((x) => `<li>${_rEsc(x)}</li>`).join("")}</ul>` : '<p class="text-dim an-empty">None in this group.</p>';
-    return `<div class="cmp-rel-card"><h4><a href="/stock/${encodeURIComponent(t)}">${_rEsc(t)}</a> <span class="cmp-sub">${_rEsc(d.stocks[t].name)}</span></h4>
-      <h5 class="an-bull">Relative strengths</h5>${li(r.strengths, "bull")}
-      <h5 class="an-bear">Relative weaknesses</h5>${li(r.weaknesses, "bear")}
+    return `<div class="cmp-rel-card"><h3><a href="/stock/${encodeURIComponent(t)}">${_rEsc(t)}</a> <span class="cmp-sub">${_rEsc(d.stocks[t].name)}</span></h3>
+      <h4 class="an-bull">Relative strengths</h4>${li(r.strengths, "bull")}
+      <h4 class="an-bear">Relative weaknesses</h4>${li(r.weaknesses, "bear")}
       ${d.stocks[t].traded_on_market_date === false ? `<p class="text-dim an-note">Did not trade in the latest session; figures are from ${_rEsc(d.stocks[t].as_of)}.</p>` : ""}
       <a class="an-note" href="/stock/${encodeURIComponent(t)}">Full analysis report →</a></div>`;
   }).join("");
@@ -335,8 +336,8 @@ async function _scrLoad() {
   if (SCR_EXTRA[_scr.preset]) cols.splice(2, 0, SCR_EXTRA[_scr.preset]);
   const head = `<thead><tr><th class="scr-sel"><span class="visually-hidden">Select</span></th>${cols.map(([k, label, cls]) => {
     const active = d.sort === k;
-    return `<th class="${cls || ""} scr-sort${active ? " active" : ""}" data-sort="${k}" tabindex="0" role="button"
-      aria-sort="${active ? (d.descending ? "descending" : "ascending") : "none"}">${_rEsc(label)}${active ? (d.descending ? " ▾" : " ▴") : ""}</th>`;
+    return `<th class="${cls || ""} scr-sort${active ? " active" : ""}" data-sort="${k}"
+      aria-sort="${active ? (d.descending ? "descending" : "ascending") : "none"}"><button type="button" class="th-sort">${_rEsc(label)}${active ? (d.descending ? " ▾" : " ▴") : ""}</button></th>`;
   }).join("")}</tr></thead>`;
   const body = d.rows.length ? d.rows.map((r) => `<tr><td class="scr-sel"><input type="checkbox" data-t="${_rEsc(r.ticker)}"
       ${_scr.selected.has(r.ticker) ? "checked" : ""} aria-label="Select ${_rEsc(r.ticker)} to compare"></td>
@@ -355,13 +356,11 @@ async function _scrLoad() {
   meta.innerHTML = `Data as of ${_rEsc(d.as_of)}. Filters applied: ${d.applied.map((a) => _rEsc(a.replace(/\.$/, ""))).join(" · ") || "none"}.` +
     (d.count > d.rows.length ? ` Showing the first ${d.rows.length}.` : "") + ` <strong>${_rEsc(d.note)}</strong> Tick up to 5 rows to compare them.`;
   table.querySelectorAll("th.scr-sort").forEach((th) => {
-    const go = () => {
+    th.querySelector("button").addEventListener("click", () => {
       if (_scr.sort === th.dataset.sort) _scr.order = _scr.order === "desc" ? "asc" : "desc";
       else { _scr.sort = th.dataset.sort; _scr.order = th.dataset.sort === "ticker" ? "asc" : "desc"; }
       _scrLoad();
-    };
-    th.addEventListener("click", go);
-    th.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
   });
   table.querySelectorAll("input[data-t]").forEach((cb) => cb.addEventListener("change", () => {
     if (cb.checked) {

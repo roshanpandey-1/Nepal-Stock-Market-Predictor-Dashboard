@@ -71,3 +71,10 @@ def test_privacy_and_terms_pages_are_public_and_linked(make_client):
     assert terms.status_code == 200 and "Not financial advice" in terms.get_data(as_text=True)
     footer = c.get("/backtest").get_data(as_text=True)
     assert 'href="/privacy"' in footer and 'href="/terms"' in footer
+
+
+def test_signals_page_leads_with_the_verdict(make_client):
+    html = make_client(True).get("/backtest").get_data(as_text=True)
+    assert 'class="verdict"' in html and "css/signals.css" in html
+    assert html.index('class="verdict"') < html.index("The two tests") < html.index("Reliability by sector") < html.index("Single-stock demonstration")
+    assert 'class="ci-bar' in html

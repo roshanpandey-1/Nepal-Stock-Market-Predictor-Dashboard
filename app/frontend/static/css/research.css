@@ -112,8 +112,8 @@
 .cmp-table tr.cmp-model td { border-top: 1px solid var(--c-hairline-strong); }
 .cmp-rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); }
 .cmp-rel-card { border: 1px solid var(--c-hairline); border-radius: var(--r-panel); padding: var(--sp-3) var(--sp-4); }
-.cmp-rel-card h4 { font-size: var(--fs-body); margin: 0 0 var(--sp-2); }
-.cmp-rel-card h5 { font-size: var(--fs-label); font-weight: 600; margin: var(--sp-3) 0 4px; }
+.cmp-rel-card h3 { font-size: var(--fs-body); margin: 0 0 var(--sp-2); }
+.cmp-rel-card h4 { font-size: var(--fs-label); font-weight: 600; margin: var(--sp-3) 0 4px; }
 @media (max-width: 640px) {
   .cmp-table td:first-child, .cmp-table th:first-child { min-width: 120px; position: sticky; left: 0; background: var(--c-panel); z-index: 1; }
   .cmp-add input { font-size: 16px; min-height: 44px; }
@@ -183,3 +183,5 @@
   .sector-bars { grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) 58px; gap: 6px var(--sp-2); }
   .bulletin-lead { font-size: var(--fs-body); line-height: 23px; }
 }
+.th-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; white-space: nowrap; }
+.th-sort:focus-visible { outline: 2px solid var(--c-calc); outline-offset: 2px; border-radius: 2px; }

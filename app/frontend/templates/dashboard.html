@@ -63,7 +63,7 @@
   <section class="card-panel dash-chart" aria-labelledby="chart-title">
     <div class="card-head">
       <div>
-        <h3 id="chart-title">NEPSE index today</h3>
+        <h2 id="chart-title">NEPSE index today</h2>
         <div class="dash-chart-figure" id="chart-figure"></div>
       </div>
       <div class="dash-chart-meta">
@@ -81,7 +81,7 @@
   <div class="dash-side">
     <section class="card-panel" id="breadth-panel" aria-labelledby="breadth-title">
       <div class="card-head">
-        <h3 id="breadth-title">Market breadth</h3>
+        <h2 id="breadth-title">Market breadth</h2>
         <span class="asof-chip" id="breadth-asof"></span>
       </div>
       <div id="live-body">{{ ui.skeleton(3) }}</div>
@@ -89,7 +89,7 @@
 
     <section class="card-panel pf-card" id="pf-card" aria-labelledby="pf-title">
       <div class="card-head">
-        <h3 id="pf-title">Your stocks</h3>
+        <h2 id="pf-title">Your stocks</h2>
         {% if current_user %}<a class="card-link" href="{{ url_for('acct.portfolio') }}">My NEPSE</a>{% endif %}
       </div>
       {% if current_user %}
@@ -114,7 +114,7 @@
     <button type="button" data-show="losers" aria-pressed="false">Top losers</button>
   </div>
   <section class="card-panel movers-card movers-gainers" aria-labelledby="gainers-title">
-    <div class="card-head"><h3 id="gainers-title">Top gainers</h3><span class="src-badge" id="movers-source">{{ eod_stamp }}</span></div>
+    <div class="card-head"><h2 id="gainers-title">Top gainers</h2><span class="src-badge" id="movers-source">{{ eod_stamp }}</span></div>
     <div class="table-scroll">
     <table class="data-table movers-table">
       <thead><tr><th>Symbol</th><th class="num">LTP (Rs)</th><th class="num">Change</th></tr></thead>
@@ -134,7 +134,7 @@
   </section>
 
   <section class="card-panel movers-card movers-losers" aria-labelledby="losers-title">
-    <div class="card-head"><h3 id="losers-title">Top losers</h3><span class="src-badge" id="losers-source">{{ eod_stamp }}</span></div>
+    <div class="card-head"><h2 id="losers-title">Top losers</h2><span class="src-badge" id="losers-source">{{ eod_stamp }}</span></div>
     <div class="table-scroll">
     <table class="data-table movers-table">
       <thead><tr><th>Symbol</th><th class="num">LTP (Rs)</th><th class="num">Change</th></tr></thead>
@@ -154,7 +154,7 @@
   </section>
 
   <section class="card-panel" id="subindex-panel" aria-labelledby="sector-title" {% if rep and rep.sectors %}data-fallback="1"{% endif %}>
-    <div class="card-head"><h3 id="sector-title">Sectors</h3><span class="src-badge" id="sector-source">{% if rep and rep.sectors %}{{ rep_stamp }}{% else %}Live{% endif %}</span></div>
+    <div class="card-head"><h2 id="sector-title">Sectors</h2><span class="src-badge" id="sector-source">{% if rep and rep.sectors %}{{ rep_stamp }}{% else %}Live{% endif %}</span></div>
     <div id="subindex-body">
       {% if rep and rep.sectors %}
       <div class="sec-grid">
@@ -178,7 +178,7 @@
 <div class="dash-grid dash-grid--split">
   <section class="card-panel session-card" aria-labelledby="session-title">
     <div class="card-head">
-      <h3 id="session-title">Last trading session{% if rep %} <span class="session-date">{{ rep.date }}</span>{% endif %}</h3>
+      <h2 id="session-title">Last trading session{% if rep %} <span class="session-date">{{ rep.date }}</span>{% endif %}</h2>
       {% if rep %}<a class="btn-ghost-sm" href="{{ url_for('main.market_report') }}">Full report</a>{% endif %}
     </div>
     {% if rep %}
@@ -224,7 +224,7 @@
   </section>
 
   <section class="card-panel" aria-labelledby="news-title">
-    <div class="card-head"><div class="card-title-row"><h3 id="news-title">Latest news and announcements</h3><span class="asof-chip" id="news-asof"></span></div><a class="card-link" href="{{ url_for('main.news_page') }}">See all</a></div>
+    <div class="card-head"><div class="card-title-row"><h2 id="news-title">Latest news and announcements</h2><span class="asof-chip" id="news-asof"></span></div><a class="card-link" href="{{ url_for('main.news_page') }}">See all</a></div>
     <ul class="dash-news" id="dash-news">{{ ui.skeleton(4) }}</ul>
     <p class="panel-foot">Headlines from ShareSansar, collected daily. Each links to the original.</p>
   </section>
@@ -234,7 +234,7 @@
 <div class="dash-grid dash-grid--half">
   <section class="card-panel" id="turnover-panel" aria-labelledby="active-title" {% if rep and rep.top_turnover %}data-fallback="1"{% endif %}>
     <div class="card-head">
-      <div class="card-title-row"><h3 id="active-title">Most active</h3><span class="src-badge" id="active-source">{% if rep and rep.top_turnover %}{{ rep_stamp }}{% else %}Live{% endif %}</span></div>
+      <div class="card-title-row"><h2 id="active-title">Most active</h2><span class="src-badge" id="active-source">{% if rep and rep.top_turnover %}{{ rep_stamp }}{% else %}Live{% endif %}</span></div>
       <div class="seg-tabs" id="active-tabs" role="group" aria-label="Rank by"{% if rep and rep.top_turnover %} hidden{% endif %}>
         <button type="button" data-view="turnover" class="active" aria-pressed="true">Turnover</button>
         <button type="button" data-view="volume" aria-pressed="false">Volume</button>
@@ -258,7 +258,7 @@
 
   <section class="card-panel" aria-labelledby="models-title">
     <div class="card-head">
-      <div class="card-title-row"><h3 id="models-title">Sector models</h3>{% if models_retrained %}<span class="asof-chip">Retrained {{ short_date(models_retrained) }}</span>{% endif %}</div>
+      <div class="card-title-row"><h2 id="models-title">Sector models</h2>{% if models_retrained %}<span class="asof-chip">Retrained {{ short_date(models_retrained) }}</span>{% endif %}</div>
       <a class="card-link" href="{{ url_for('main.backtest') }}">How they were tested</a>
     </div>
     <p class="card-sub">Each sector has its own Buy/Sell/Hold model. The tag shows how it did on the last 3 months of data it never saw, compared with simply guessing "Hold" every day.</p>

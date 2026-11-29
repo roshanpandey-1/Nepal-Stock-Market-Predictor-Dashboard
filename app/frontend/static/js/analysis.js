@@ -39,7 +39,7 @@ function _anRs(x) {
 
 function _anSection(sec, inner, extraClass = "") {
   return `<section class="an-sec ${extraClass}">
-    <div class="an-sec-head"><h4>${_anEsc(sec.title)}</h4>${_basisChip(sec.basis)}</div>${inner}</section>`;
+    <div class="an-sec-head"><h3>${_anEsc(sec.title)}</h3>${_basisChip(sec.basis)}</div>${inner}</section>`;
 }
 
 function _anLines(lines) {
@@ -80,7 +80,7 @@ function _renderModelSection() {
     ].filter(Boolean);
     body = `<ul class="an-lines">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`;
   }
-  el.innerHTML = `<div class="an-sec-head"><h4>Model outlook</h4>${_basisChip("model")}</div>${body}`;
+  el.innerHTML = `<div class="an-sec-head"><h3>Model outlook</h3>${_basisChip("model")}</div>${body}`;
 }
 
 function renderAnalysis(data) {
@@ -96,7 +96,7 @@ function renderAnalysis(data) {
   const sum = S.summary;
   const toneCls = { "mostly positive": "pos", "mostly negative": "neg" }[sum.tone] || "mixed";
   const summaryHTML = `<div class="an-summary tone-${toneCls}">
-      <div class="an-sec-head"><h4>Summary</h4>${_basisChip("rules")}</div>
+      <div class="an-sec-head"><h3>Summary</h3>${_basisChip("rules")}</div>
       <p>${_anEsc(sum.text)}</p></div>`;
 
   const techRows = (S.technical.rows || []).map((x) =>
@@ -106,9 +106,9 @@ function renderAnalysis(data) {
 
   const sig = S.signals;
   const signals = _anSection(sig, `<div class="an-cols">
-      <div><h5 class="an-bull">Bullish</h5>${_anObs(sig.bullish, "bull", "None of the bullish rules fired.")}</div>
-      <div><h5 class="an-bear">Bearish</h5>${_anObs(sig.bearish, "bear", "None of the bearish rules fired.")}</div>
-      <div><h5 class="an-caut">Watch</h5>${_anObs(sig.caution, "caut", "Nothing flagged.")}</div></div>`);
+      <div><h4 class="an-bull">Bullish</h4>${_anObs(sig.bullish, "bull", "None of the bullish rules fired.")}</div>
+      <div><h4 class="an-bear">Bearish</h4>${_anObs(sig.bearish, "bear", "None of the bearish rules fired.")}</div>
+      <div><h4 class="an-caut">Watch</h4>${_anObs(sig.caution, "caut", "Nothing flagged.")}</div></div>`);
 
   const L = S.levels;
   const refRows = (L.reference || []).map((x) => `<tr><td>${_anEsc(x.label)}</td><td class="num">${_anRs(x.level)}</td>

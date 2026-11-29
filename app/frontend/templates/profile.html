@@ -12,7 +12,7 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card-panel">
-      <h3>Account</h3>
+      <h2>Account</h2>
       <p class="text-dim mb-2">Signed in as <strong>{{ user.email }}</strong>{% if user.google_sub %} · Google linked{% endif %}</p>
       <form method="post" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -26,7 +26,7 @@
   </div>
   <div class="col-lg-6">
     <div class="card-panel">
-      <h3>{{ 'Change password' if user.password_hash else 'Set a password' }}</h3>
+      <h2>{{ 'Change password' if user.password_hash else 'Set a password' }}</h2>
       <form method="post" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="password">
@@ -47,7 +47,7 @@
   </div>
   <div class="col-12">
     <div class="card-panel danger-zone">
-      <h3>Delete account</h3>
+      <h2>Delete account</h2>
       <p class="text-dim">This permanently deletes your account, watchlist and every portfolio transaction. It can't be undone.</p>
       <form method="post" class="d-flex flex-wrap gap-2 align-items-end" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

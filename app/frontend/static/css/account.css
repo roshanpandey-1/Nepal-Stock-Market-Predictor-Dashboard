@@ -73,7 +73,7 @@
 .pw-toggle { border-radius: var(--r-control) !important; }
 .suggest-chip { border-radius: var(--r-pill) !important; }
 .danger-zone { border-color: var(--c-down) !important; }
-.danger-zone h3 { color: var(--c-down); }
+.danger-zone h2, .danger-zone h3 { color: var(--c-down); }
 
 /* --- Phones: 44px taps, 16px text boxes --------------------------------------------- */
 @media (max-width: 767.98px) {

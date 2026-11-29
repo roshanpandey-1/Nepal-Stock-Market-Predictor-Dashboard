@@ -1,0 +1,33 @@
+/* =====================================================================
+   Signals and testing: the verdict first, then how it was measured.
+   ===================================================================== */
+.verdict {
+  border: 1px solid var(--c-hairline); border-left: 4px solid var(--c-model); border-radius: var(--r-panel);
+  background: var(--c-panel); padding: var(--sp-5) var(--sp-5) var(--sp-4); margin-bottom: var(--sp-4);
+}
+.verdict-label { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-label); font-weight: 600; color: var(--c-model); margin-bottom: var(--sp-2); }
+.verdict-text { font-size: 24px; line-height: 32px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-2); max-width: 46ch; }
+.verdict-sub { color: var(--c-ink-muted); margin: 0; max-width: 70ch; }
+.sig-explain { color: var(--c-ink-muted); font-size: var(--fs-table); line-height: 21px; margin: 0 0 var(--sp-3); max-width: 80ch; }
+.sig-h2 { font-size: var(--fs-section); line-height: var(--lh-section); margin: var(--sp-6) 0 var(--sp-2); }
+
+/* a value, its 95% range in words, and the range drawn across zero */
+.ci-cell { min-width: 150px; }
+.ci-val { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-ink); }
+.ci { display: block; font-size: var(--fs-caption); color: var(--c-ink-muted); font-variant-numeric: tabular-nums; }
+.ci-bar { position: relative; display: block; width: 130px; height: 12px; margin-top: 4px; }
+.ci-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: var(--c-raised); }
+.ci-bar .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--c-ink-muted); }
+.ci-bar .range { position: absolute; top: 3px; height: 6px; border-radius: 3px; background: var(--c-hairline-strong); max-width: 100%; }
+.ci-bar .dot { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--c-ink-muted); }
+.ci-bar.above .range { background: var(--c-up-soft); box-shadow: inset 0 0 0 1px var(--c-up); }
+.ci-bar.above .dot { background: var(--c-up); }
+.ci-bar.below .range { background: var(--c-down-soft); box-shadow: inset 0 0 0 1px var(--c-down); }
+.ci-bar.below .dot { background: var(--c-down); }
+tr.test-note td { color: var(--c-ink-muted); font-size: var(--fs-label); padding-top: 0; }
+.backtest-box { height: 440px; }
+@media (max-width: 640px) {
+  .verdict { padding: var(--sp-4); }
+  .verdict-text { font-size: 19px; line-height: 26px; }
+  .backtest-box { height: 520px; }
+}

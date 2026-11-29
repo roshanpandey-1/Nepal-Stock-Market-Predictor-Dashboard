@@ -1,24 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Signal results · NEPSE Intelligence{% endblock %}
+{% import "_ui.html" as ui %}
+{% block title %}Signals and testing · NEPSE Intelligence{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/signals.css') }}" rel="stylesheet">{% endblock %}
+{%- macro bp(v, lo, hi) -%}<span class="ci-val">{{ ('%+.1f'|format(v)) | replace('-', '−') }} bp</span><span class="ci">{{ ('%+.1f'|format(lo)) | replace('-', '−') }} to {{ ('%+.1f'|format(hi)) | replace('-', '−') }}</span>{%- endmacro -%}
+{%- macro ic(v, lo, hi) -%}<span class="ci-val">{{ ('%+.3f'|format(v)) | replace('-', '−') }}</span><span class="ci">{{ ('%+.3f'|format(lo)) | replace('-', '−') }} to {{ ('%+.3f'|format(hi)) | replace('-', '−') }}</span>{%- endmacro -%}
+{%- macro ci_bar(lo, hi, v, span) -%}
+{#- A 95% range drawn on a line through zero: if it crosses zero the result could be luck. -#}
+{%- set w = span if span > 0 else 1 -%}
+<span class="ci-bar{% if lo > 0 %} above{% elif hi < 0 %} below{% endif %}" aria-hidden="true">
+  <span class="zero"></span>
+  <span class="range" style="left: {{ (50 + lo / w * 50) | round(2) }}%; width: {{ ((hi - lo) / w * 50) | round(2) }}%"></span>
+  <span class="dot" style="left: {{ (50 + v / w * 50) | round(2) }}%"></span>
+</span>
+{%- endmacro -%}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">Signal results</div>
+    <div class="eyebrow">Signals</div>
     <h1>How well do the signals really work?</h1>
     <p class="page-sub">Every Buy/Sell/Hold model was tested on data it never saw, against simple benchmarks and with NEPSE trading costs included.</p>
   </div>
 </div>
 
 {% if evidence %}
-<div class="limitation-note evidence-verdict">
-  <strong>Short answer:</strong> {{ evidence.headline }}
-</div>
-<p class="text-dim">{{ evidence.ic_note }} The ranges in brackets are 95% confidence ranges; if a range includes 0,
-the result could be luck. Money results are average extra return per day, in basis points (1 bp = 0.01%), after
-NEPSE costs, against the benchmark named in the table notes.</p>
+<section class="verdict" aria-labelledby="verdict-title">
+  <div class="verdict-label" id="verdict-title">Short answer <span class="basis-chip basis-model" title="Results of testing the models on data they never saw">Model tested</span></div>
+  <p class="verdict-text">{{ evidence.headline }}</p>
+  <p class="verdict-sub">So every Buy, Sell or Hold on this site is an experiment to learn from, not advice. The details below show how this was measured.</p>
+</section>
 
-<div class="card-panel">
+<section class="card-panel" aria-labelledby="tests-title">
+  <div class="card-head"><div class="card-title-row"><h2 id="tests-title">The two tests</h2><span class="basis-chip basis-calculated" title="Statistics computed from the models' out-of-sample predictions">Calculated</span></div></div>
+  <p class="sig-explain">{{ evidence.ic_note }} Each figure has a 95% range under it, drawn on a line through zero: if the range crosses zero, the result could be luck.
+  Money results are the average extra return per day in basis points (1 bp = 0.01%), after NEPSE costs, against the benchmark named in each test's note.</p>
   <div class="table-scroll">
   <table class="data-table">
     <thead>
@@ -28,24 +43,26 @@ NEPSE costs, against the benchmark named in the table notes.</p>
       {% for t in evidence.tests %}
       <tr>
         <td><strong>{{ t.name }}</strong><br><span class="text-dim">{{ t.period }}</span></td>
-        <td class="{{ 'pos' if t.ic_ci[0] > 0 else '' }}">{{ '%+.3f'|format(t.ic) }}<br><span class="text-dim">[{{ '%+.3f'|format(t.ic_ci[0]) }}, {{ '%+.3f'|format(t.ic_ci[1]) }}]</span></td>
-        <td>{{ '%+.1f'|format(t.s1) }} bp<br><span class="text-dim">[{{ '%+.1f'|format(t.s1_ci[0]) }}, {{ '%+.1f'|format(t.s1_ci[1]) }}]</span></td>
-        <td class="{{ 'neg' if t.s2_ci[1] < 0 else '' }}">{{ '%+.1f'|format(t.s2) }} bp<br><span class="text-dim">[{{ '%+.1f'|format(t.s2_ci[0]) }}, {{ '%+.1f'|format(t.s2_ci[1]) }}]</span></td>
-        <td>{{ '%+.1f'|format(t.s2_gross) }} bp<br><span class="text-dim">[{{ '%+.1f'|format(t.s2_gross_ci[0]) }}, {{ '%+.1f'|format(t.s2_gross_ci[1]) }}]</span></td>
+        {% set icspan = [t.ic_ci[0]|abs, t.ic_ci[1]|abs] | max %}
+        {% set bpspan = [t.s1_ci[0]|abs, t.s1_ci[1]|abs, t.s2_ci[0]|abs, t.s2_ci[1]|abs, t.s2_gross_ci[0]|abs, t.s2_gross_ci[1]|abs] | max %}
+        <td class="ci-cell">{{ ic(t.ic, t.ic_ci[0], t.ic_ci[1]) }}{{ ci_bar(t.ic_ci[0], t.ic_ci[1], t.ic, icspan) }}</td>
+        <td class="ci-cell">{{ bp(t.s1, t.s1_ci[0], t.s1_ci[1]) }}{{ ci_bar(t.s1_ci[0], t.s1_ci[1], t.s1, bpspan) }}</td>
+        <td class="ci-cell">{{ bp(t.s2, t.s2_ci[0], t.s2_ci[1]) }}{{ ci_bar(t.s2_ci[0], t.s2_ci[1], t.s2, bpspan) }}</td>
+        <td class="ci-cell">{{ bp(t.s2_gross, t.s2_gross_ci[0], t.s2_gross_ci[1]) }}{{ ci_bar(t.s2_gross_ci[0], t.s2_gross_ci[1], t.s2_gross, bpspan) }}</td>
       </tr>
-      <tr><td colspan="5" class="text-dim">{{ t.note }}</td></tr>
+      <tr class="test-note"><td colspan="5">{{ t.note }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="text-dim rel-text">Buy/Sell rule: {{ evidence.definitions.s1 }}. Weekly top 20%: {{ evidence.definitions.s2 }}.
+  <p class="report-scope">Buy/Sell rule: {{ evidence.definitions.s1 }}. Weekly top 20%: {{ evidence.definitions.s2 }}.
   Before-costs column uses the weekly top-20% method. {{ evidence.costs }}</p>
-</div>
+</section>
 
-<h2 class="h5 mt-4">Signal strength by sector</h2>
-<p class="text-dim">"Clear" means the signal was above zero with its range clear of zero and positive in at least 5 of 6 past
-quarters. Most sectors are "unclear": a small positive number we cannot tell apart from luck.</p>
-<div class="card-panel">
+<section class="card-panel" aria-labelledby="sectors-title">
+  <div class="card-head"><div class="card-title-row"><h2 id="sectors-title">Reliability by sector</h2><span class="basis-chip basis-calculated" title="Signal strength measured per sector">Calculated</span></div></div>
+  <p class="sig-explain">"Small real signal" means the signal was above zero with its range clear of zero and positive in at least 5 of 6 past
+  quarters. Most sectors are "Unclear": a small positive number we cannot tell apart from luck.</p>
   <div class="table-scroll">
   <table class="data-table">
     <thead>
@@ -55,18 +72,19 @@ quarters. Most sectors are "unclear": a small positive number we cannot tell apa
       {% for s in evidence.sectors %}
       <tr>
         <td>{{ s.sector }}</td>
-        <td class="{{ 'pos' if s.b_lo > 0 else '' }}">{{ '%+.3f'|format(s.b_ic) }} <span class="text-dim">[{{ '%+.3f'|format(s.b_lo) }}, {{ '%+.3f'|format(s.b_hi) }}]</span></td>
-        <td>{{ s.b_pos }}</td>
-        <td>{{ '%+.3f'|format(s.a_ic) }} <span class="text-dim">[{{ '%+.3f'|format(s.a_lo) }}, {{ '%+.3f'|format(s.a_hi) }}]</span></td>
+        <td class="ci-cell">{{ ic(s.b_ic, s.b_lo, s.b_hi) }}{{ ci_bar(s.b_lo, s.b_hi, s.b_ic, 0.25) }}</td>
+        <td class="num">{{ s.b_pos }}</td>
+        <td class="ci-cell">{{ ic(s.a_ic, s.a_lo, s.a_hi) }}{{ ci_bar(s.a_lo, s.a_hi, s.a_ic, 0.25) }}</td>
         <td><span class="rel-chip {{ 'lvl-tested' if s.verdict == 'clear' else 'lvl-unproven' }}">{{ 'Small real signal' if s.verdict == 'clear' else 'Unclear' }}</span></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="text-dim rel-text">Tradings (2 stocks) is too small to test. Even the "small real signal" sectors do not
-  make money after costs; a signal worth +0.03 to +0.09 is far too weak to cover brokerage and tax.</p>
-</div>
+  <p class="report-scope">Tradings (2 stocks) is too small to test. Even the "small real signal" sectors do not
+  make money after costs; a signal worth +0.03 to +0.09 is far too weak to cover brokerage and tax.
+  The home page lists each deployed model's accuracy against always guessing "Hold".</p>
+</section>
 
 <div class="limitation-note">
   <strong>Side experiment:</strong> {{ evidence.xgb.note }} Signal strength {{ '%+.3f'|format(evidence.xgb.ic) }}
@@ -75,8 +93,8 @@ quarters. Most sectors are "unclear": a small positive number we cannot tell apa
   {{ '%+.1f'|format(evidence.xgb.s2) }} bp after costs.
 </div>
 
-<h2 class="h5 mt-4">Single-stock demonstration</h2>
-<p class="text-dim">The chart and table below apply each sector's model to <em>one</em> stock over the last 3 months and compare
+<h2 class="sig-h2">Single-stock demonstration</h2>
+<p class="sig-explain">The chart and table below apply each sector's model to <em>one</em> stock over the last 3 months and compare
 it with holding that stock. One stock over one short window proves very little; treat it as an illustration, not as evidence.
 The tests above are the evidence.</p>
 {% else %}
@@ -87,7 +105,8 @@ from the same date, with 100,000 in simulated capital.</p>
 {% endif %}
 
 <div class="card-panel">
-  <div class="chart-box tall"><canvas id="backtest-chart"></canvas></div>
+  <div class="card-head"><div class="card-title-row"><h2>Model rule vs holding the stock, last 3 months</h2><span class="basis-chip basis-model" title="Each sector model applied to one stock">Model</span></div></div>
+  <div class="chart-box backtest-box"><canvas id="backtest-chart" role="img" aria-label="Return of each sector model's rule and of buying and holding the same stock"></canvas></div>
 </div>
 
 <div class="card-panel">
@@ -95,9 +114,9 @@ from the same date, with 100,000 in simulated capital.</p>
   <table class="data-table">
     <thead>
       <tr>
-        <th>Sector</th><th>Model</th><th>Ticker</th><th>Holdout From</th>
-        <th>ML Return</th><th>B&amp;H Return</th><th>Sharpe</th><th>Max Drawdown</th>
-        <th>Win Rate</th><th>Trades</th>
+        <th>Sector</th><th>Model</th><th>Stock</th><th>Tested from</th>
+        <th class="num">Model rule</th><th class="num">Buy and hold</th><th class="num">Sharpe</th><th class="num">Largest fall</th>
+        <th class="num">Win rate</th><th class="num">Trades</th>
       </tr>
     </thead>
     <tbody>
@@ -107,12 +126,12 @@ from the same date, with 100,000 in simulated capital.</p>
         <td>{{ r.model_type }}</td>
         <td>{{ r.ticker }}</td>
         <td>{{ r.holdout_start }}</td>
-        <td class="{{ 'pos' if r.ml_return_pct >= 0 else 'neg' }}">{{ r.ml_return_pct }}%</td>
-        <td class="{{ 'pos' if r.bnh_return_pct >= 0 else 'neg' }}">{{ r.bnh_return_pct }}%</td>
-        <td>{{ r.sharpe_ratio }}</td>
-        <td class="neg">{{ r.max_drawdown_pct }}%</td>
-        <td>{{ r.win_rate_pct }}%</td>
-        <td>{{ r.num_trades }}</td>
+        <td class="num">{{ ui.change(r.ml_return_pct) }}</td>
+        <td class="num">{{ ui.change(r.bnh_return_pct) }}</td>
+        <td class="num">{{ r.sharpe_ratio }}</td>
+        <td class="num">{{ ('%.2f'|format(r.max_drawdown_pct)) | replace('-', '−') }}%</td>
+        <td class="num">{{ r.win_rate_pct }}%</td>
+        <td class="num">{{ r.num_trades }}</td>
       </tr>
       {% endfor %}
     </tbody>
