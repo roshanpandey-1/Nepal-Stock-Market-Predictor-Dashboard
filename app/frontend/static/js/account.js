@@ -124,25 +124,26 @@ async function initWatchlistPage() {
     try {
       const { items } = await acctApi("/api/me/watchlist");
       if (!items.length) {
-        body.innerHTML = `<p class="text-dim mb-0">Nothing here yet. Add a symbol above, or press <strong>☆ Watch</strong> on any stock page.</p>`;
+        body.innerHTML = `<div class="ui-empty"><p>Nothing here yet. Add a symbol above, or press <strong>☆ Watch</strong> on any stock page.</p></div>`;
         document.dispatchEvent(new CustomEvent("watchlist:loaded", { detail: items }));
         return;
       }
-      body.innerHTML = `<div class="table-responsive"><table class="data-table">
+      // On phones the table becomes labelled blocks (stack-sm), like holdings and alerts.
+      body.innerHTML = `<div class="table-responsive"><table class="data-table stack-sm">
         <thead><tr><th>Symbol</th><th>Company</th><th>Sector</th><th class="num">LTP</th><th class="num">Change</th><th>Signal</th><th></th></tr></thead>
         <tbody>${items.map(r => `<tr>
-          <td><a href="/stock/${encodeURIComponent(r.ticker)}">${_esc(r.ticker)}</a></td>
-          <td>${_esc(r.name)}</td>
-          <td class="text-dim">${_esc(r.sector || "—")}</td>
-          <td class="num">${_rs(r.ltp)}</td>
-          <td class="num ${_signCls(r.change_pct)}">${r.change_pct == null ? "—" : `${_signed(r.change)} (${_signedPct(r.change_pct)})`}</td>
-          <td data-signal-for="${_esc(r.ticker)}"><span class="text-dim">…</span></td>
-          <td class="num"><button class="btn-x" data-remove="${_esc(r.ticker)}" title="Remove ${_esc(r.ticker)}" aria-label="Remove ${_esc(r.ticker)}">✕</button></td>
+          <td class="stack-head"><a href="/stock/${encodeURIComponent(r.ticker)}">${_esc(r.ticker)}</a></td>
+          <td class="stack-full text-dim">${_esc(r.name)}</td>
+          <td class="text-dim stack-hide">${_esc(r.sector || "—")}</td>
+          <td class="num" data-label="LTP">${_rs(r.ltp)}</td>
+          <td class="num" data-label="Change">${r.change_pct == null ? "—" : (typeof _chgHTML === "function" ? _chgHTML(r.change_pct, r.change) : `${_signed(r.change)} (${_signedPct(r.change_pct)})`)}</td>
+          <td data-label="Signal" class="stack-full" data-signal-for="${_esc(r.ticker)}"><span class="text-dim">…</span></td>
+          <td class="num stack-actions"><button class="btn-x" data-remove="${_esc(r.ticker)}" title="Remove ${_esc(r.ticker)}" aria-label="Remove ${_esc(r.ticker)}">✕</button></td>
         </tr>`).join("")}</tbody></table></div>`;
       _fillSignals(body);
       document.dispatchEvent(new CustomEvent("watchlist:loaded", { detail: items }));
     } catch (e) {
-      body.innerHTML = `<p class="text-dim mb-0">${_esc(e.message)}</p>`;
+      body.innerHTML = `<div class="ui-error" role="alert"><strong>Couldn't load your watchlist</strong>${_esc(e.message)}</div>`;
     }
   }
 
@@ -174,7 +175,6 @@ async function initWatchlistPage() {
 }
 
 // --- portfolio page -------------------------------------------------------------------
-let _sectorChart = null;
 const _SECTOR_COLORS = ["#2f6fdb", "#16a34a", "#d97706", "#dc2626", "#8b5cf6", "#0891b2", "#db2777",
                         "#65a30d", "#ea580c", "#475569", "#0d9488", "#a16207", "#6366f1"];
 
@@ -189,8 +189,9 @@ function _renderPortfolio(d) {
   };
   setTile("pf-value", `Rs ${_rs(t.value_ltp)}`);
   const dayEl = document.getElementById("pf-day");
-  dayEl.innerHTML = `${_esc(_signed(t.day_pl))}${t.day_pct == null ? "" : ` <small>(${_esc(_signedPct(t.day_pct))})</small>`}`;
-  dayEl.className = "value " + _signCls(t.day_pl);
+  dayEl.innerHTML = typeof _chgHTML === "function" && t.day_pct != null ? _chgHTML(t.day_pct, t.day_pl)
+    : `${_esc(_signed(t.day_pl))}${t.day_pct == null ? "" : ` <small>(${_esc(_signedPct(t.day_pct))})</small>`}`;
+  dayEl.className = "value";
   // After the close it is still today's move (LTP vs previous close), so say which session it is.
   document.getElementById("pf-day-label").textContent =
     d.market_open === false ? "Change (last session)" : "Today's change";
@@ -198,11 +199,12 @@ function _renderPortfolio(d) {
   if (plEl) {
     if (t.pl == null) { plEl.textContent = "—"; plEl.className = "value"; }
     else {
-      plEl.innerHTML = `${_esc(_signed(t.pl))}${t.pl_pct == null ? "" : ` <small>(${_esc(_signedPct(t.pl_pct))})</small>`}`;
-      plEl.className = "value " + _signCls(t.pl);
+      plEl.innerHTML = typeof _chgHTML === "function" && t.pl_pct != null ? _chgHTML(t.pl_pct, t.pl)
+        : `${_esc(_signed(t.pl))}${t.pl_pct == null ? "" : ` <small>(${_esc(_signedPct(t.pl_pct))})</small>`}`;
+      plEl.className = "value";
     }
     document.getElementById("pf-pl-label").textContent = t.pl == null ? "Profit / loss (add buy prices)"
-      : t.cost_count < t.count ? `Profit / loss (${t.cost_count} of ${t.count} holdings)` : "Profit / loss";
+      : t.cost_count < t.count ? `Profit / loss (${t.cost_count} of ${t.count} holdings)` : "Total profit / loss";
   }
   setTile("pf-count", String(t.count));
   document.dispatchEvent(new CustomEvent("portfolio:loaded", { detail: d.holdings }));
@@ -247,34 +249,24 @@ function _renderPortfolio(d) {
     _fillSignals(wrap);
   }
 
-  // sector doughnut + legend
+  // Sector mix as one stacked bar with a labelled key (easier to read than a doughnut)
   const legend = document.getElementById("sector-legend");
-  const canvas = document.getElementById("sector-chart");
-  if (_sectorChart) { _sectorChart.destroy(); _sectorChart = null; }
+  const bar = document.getElementById("sector-bar");
   if (!d.sectors.length) {
     legend.innerHTML = `<span class="text-dim">Add a holding to see your sector mix.</span>`;
-    canvas.style.display = "none";
+    if (bar) bar.style.display = "none";
   } else {
-    canvas.style.display = "";
-    legend.innerHTML = d.sectors.map((s, i) => `<div class="legend-row">
-      <span class="dot" style="background:${_SECTOR_COLORS[i % _SECTOR_COLORS.length]}"></span>
-      <span class="grow">${_esc(s.sector)}</span><span class="num">${s.share_pct}%</span></div>`).join("");
-    if (window.Chart) {
-      _sectorChart = new Chart(canvas, {
-        type: "doughnut",
-        data: {
-          labels: d.sectors.map(s => s.sector),
-          datasets: [{ data: d.sectors.map(s => s.value),
-                       backgroundColor: d.sectors.map((_, i) => _SECTOR_COLORS[i % _SECTOR_COLORS.length]),
-                       borderWidth: 0 }],
-        },
-        options: { plugins: { legend: { display: false },
-                              tooltip: { callbacks: { label: (c) => ` ${c.label}: Rs ${_rs(c.parsed)}` } } },
-                   cutout: "62%" },
-      });
+    const color = (i) => _SECTOR_COLORS[i % _SECTOR_COLORS.length];
+    if (bar) {
+      bar.style.display = "";
+      bar.innerHTML = d.sectors.map((s, i) =>
+        `<span style="width:${s.share_pct}%;background:${color(i)}" title="${_esc(s.sector)}: ${s.share_pct}%"></span>`).join("");
+      bar.setAttribute("aria-label", "Share of your portfolio by sector: " + d.sectors.map((s) => `${s.sector} ${s.share_pct}%`).join(", "));
     }
+    legend.innerHTML = d.sectors.map((s, i) => `<div class="legend-row">
+      <span class="dot" style="background:${color(i)}"></span>
+      <span class="grow">${_esc(s.sector)}</span><span class="val">Rs ${_rs(s.value)}</span><span class="num">${s.share_pct}%</span></div>`).join("");
   }
-
 }
 
 async function initPortfolioPage() {

@@ -1,23 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Portfolio · NEPSE Intelligence{% endblock %}
+{% import "_my_nepse.html" as mn %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <div class="eyebrow">My account</div>
-    <h1>My portfolio</h1>
-    <p class="page-sub">Add the scrips you own and how many shares you hold; they are valued at live NEPSE prices.</p>
-  </div>
-  <div class="page-actions">
-    <button class="btn-primary-nepse sm" type="button" id="open-tx-modal">+ Add holding</button>
-  </div>
-</div>
-
-<div class="row g-2 mb-3" id="pf-tiles">
-  <div class="col-6 col-lg"><div class="stat-tile sm"><div class="label">Value at LTP</div><div class="value" id="pf-value">—</div></div></div>
-  <div class="col-6 col-lg"><div class="stat-tile sm"><div class="label" id="pf-day-label">Today's change</div><div class="value" id="pf-day">—</div></div></div>
-  <div class="col-6 col-lg"><div class="stat-tile sm"><div class="label" id="pf-pl-label">Profit / loss</div><div class="value" id="pf-pl">—</div></div></div>
-  <div class="col-6 col-lg"><div class="stat-tile sm"><div class="label">Scrips held</div><div class="value" id="pf-count">—</div></div></div>
-</div>
+{% call mn.head('portfolio', 'Portfolio', 'Add the scrips you own and how many shares you hold; they are valued at live NEPSE prices.') %}
+  <button class="btn-primary-nepse sm" type="button" id="open-tx-modal">+ Add holding</button>
+{% endcall %}
 
 <div class="pf-tabs" role="tablist" aria-label="Portfolio sections">
   <button type="button" role="tab" id="tab-holdings" aria-controls="pf-holdings" aria-selected="true" data-tab="holdings">Holdings</button>
@@ -29,7 +16,7 @@
 <div class="row g-3">
   <div class="col-12">
     <div class="card-panel h-100">
-      <h3>Holdings <span class="src-badge" id="pf-source">—</span></h3>
+      <div class="card-head"><div class="card-title-row"><h3>Holdings</h3><span class="src-badge" id="pf-source">—</span></div></div>
       <div class="table-responsive" id="holdings-wrap"><span class="text-dim">Loading…</span></div>
       <p class="text-dim mt-2 mb-0" style="font-size:0.74rem;">
         Last closing price is the previous session's close while the market is open; once it closes, LTP and last close are the same.
@@ -42,17 +29,17 @@
       </p>
     </div>
   </div>
-  <div class="col-12 col-md-6 col-xl-4">
+  <div class="col-12">
     <div class="card-panel h-100">
-      <h3>By sector</h3>
-      <div style="position:relative; max-width:240px; margin:0 auto;"><canvas id="sector-chart" height="220"></canvas></div>
-      <div id="sector-legend" class="mt-3"></div>
+      <div class="card-head"><div class="card-title-row"><h3>By sector</h3><span class="basis-chip basis-calculated" title="Each sector's share of your value at last traded prices">Calculated</span></div></div>
+      <div class="sector-bar" id="sector-bar" role="img" aria-label="Share of your portfolio by sector"></div>
+      <div id="sector-legend" class="sector-key"></div>
     </div>
   </div>
 </div>
 
 <div class="card-panel mt-3">
-  <h3>Portfolio check</h3>
+  <div class="card-head"><div class="card-title-row"><h3>Portfolio check</h3><span class="basis-chip basis-rules" title="Fixed rules on your holdings and end-of-day data">Rule</span></div></div>
   <div id="pf-insights"><span class="text-dim">Loading…</span></div>
 </div>
 

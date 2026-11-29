@@ -1,13 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Alerts · NEPSE Intelligence{% endblock %}
+{% import "_my_nepse.html" as mn %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <div class="eyebrow">My account</div>
-    <h1>My alerts</h1>
-    <p class="page-sub">Get an email when a stock meets a condition you set. Conditions are checked once a day, after the market closes and our prices are updated.</p>
-  </div>
-</div>
+{{ mn.head('alerts', 'Alerts', 'Get an email when a stock meets a condition you set. Conditions are checked once a day, after the market closes and our prices are updated.') }}
 
 <div class="card-panel">
   <h3>New alert</h3>
@@ -51,6 +46,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/my_nepse.js') }}"></script>
 <script id="alert-kinds" type="application/json">{{ kinds|tojson }}</script>
 <script>initAlertsPage();</script>
 {% endblock %}

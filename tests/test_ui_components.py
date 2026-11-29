@@ -212,3 +212,35 @@ def test_daily_report_reads_as_a_bulletin(client):
         return
     for hook in ("The session in brief", 'class="breadth-bar"', "Sectors on the day", 'class="sector-bars"'):
         assert hook in html, hook
+
+
+# ---------------- My NEPSE and account pages ----------------
+def _sign_in(c):
+    c.get("/register")
+    with c.session_transaction() as s:
+        tok = s["csrf"]
+    c.post("/register", data={"email": "ui.check@gmail.com", "password": "Correct-horse1",
+                              "confirm": "Correct-horse1", "csrf_token": tok})
+
+
+@pytest.mark.parametrize("path,active", [("/watchlist", "Watchlist"), ("/portfolio", "Portfolio"), ("/alerts", "Alerts")])
+def test_my_nepse_pages_share_one_header(client, path, active):
+    _sign_in(client)
+    html = client.get(path).get_data(as_text=True)
+    assert 'class="mn-head"' in html and 'id="pf-tiles"' in html
+    for hook in ('id="pf-value"', 'id="pf-day"', 'id="pf-pl"', 'id="pf-count"'):
+        assert hook in html, hook
+    assert f'aria-current="page">{active}</a>' in html
+    if path != "/portfolio":
+        assert "js/my_nepse.js" in html
+
+
+def test_portfolio_uses_a_sector_bar_not_a_doughnut(client):
+    _sign_in(client)
+    html = client.get("/portfolio").get_data(as_text=True)
+    assert 'id="sector-bar"' in html and 'id="sector-chart"' not in html and 'id="holdings-wrap"' in html
+
+
+def test_account_styles_load_on_every_page(client):
+    for path in ("/login", "/register", "/"):
+        assert "css/account.css" in client.get(path).get_data(as_text=True)

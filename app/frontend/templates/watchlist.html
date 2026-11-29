@@ -1,14 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Watchlist · NEPSE Intelligence{% endblock %}
+{% import "_my_nepse.html" as mn %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <div class="eyebrow">My account</div>
-    <h1>My watchlist</h1>
-    <p class="page-sub">Stocks you're keeping an eye on, with live prices and each sector model's latest signal.</p>
-  </div>
-  <div class="page-actions"><a class="btn-ghost-sm" href="{{ url_for('acct.alerts_page') }}">Set alerts</a></div>
-</div>
+{% call mn.head('watchlist', 'Watchlist', "Stocks you're keeping an eye on, with live prices and each sector model's latest signal.") %}
+  <a class="btn-ghost-sm" href="{{ url_for('acct.alerts_page') }}">Set alerts</a>
+{% endcall %}
 
 <div class="card-panel" id="watchlist-panel">
   <form class="add-row" id="watch-add-form" autocomplete="off">
@@ -33,5 +29,6 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/account_insights.js') }}"></script>
+<script src="{{ url_for('static', filename='js/my_nepse.js') }}"></script>
 <script>initWatchlistInsights(); initWatchlistPage();</script>
 {% endblock %}

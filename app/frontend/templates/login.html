@@ -6,6 +6,7 @@
   <h1>Log in</h1>
   <p class="text-dim">Your watchlist and portfolio are private to your account.</p>
   {% include "_flash.html" %}
+  {% if google_enabled %}{% include "_google_button.html" %}{% endif %}
   <form method="post" action="{{ url_for('acct.login') }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next }}">
@@ -18,7 +19,7 @@
     <p class="forgot-link"><a href="{{ url_for('acct.forgot_password') }}">Forgot password?</a></p>
     <button class="btn-primary-nepse" type="submit">Log in</button>
   </form>
-  {% include "_google_button.html" %}
+  {% if not google_enabled %}{% include "_google_button.html" %}{% endif %}
   <p class="auth-alt">New here? <a href="{{ url_for('acct.register', next=next) if next else url_for('acct.register') }}">Create an account</a></p>
 </div>
 {% endblock %}

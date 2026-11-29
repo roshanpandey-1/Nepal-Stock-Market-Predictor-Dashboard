@@ -90,7 +90,7 @@ async function initPortfolioInsights() {
 function _renderWatchlistInsights(box, d) {
   if (d.empty) { box.innerHTML = ""; return; }
   const s = d.summary;
-  let html = `<h3>Watchlist check</h3><p class="an-asof">As of the ${_esc(d.as_of || "latest")} session. ${_esc(d.basis)}</p>`;
+  let html = `<div class="card-head"><div class="card-title-row"><h3>Watchlist check</h3><span class="basis-chip basis-rules" title="Fixed rules on end-of-day data">Rule</span></div></div><p class="an-asof">As of the ${_esc(d.as_of || "latest")} session. ${_esc(d.basis)}</p>`;
   const bits = [];
   if (s.biggest_gain) bits.push(`Biggest gain: <strong>${_esc(s.biggest_gain.ticker)}</strong> ${_esc(_signedPct(s.biggest_gain.change_pct))}`);
   if (s.biggest_fall) bits.push(`Biggest fall: <strong>${_esc(s.biggest_fall.ticker)}</strong> ${_esc(_signedPct(s.biggest_fall.change_pct))}`);
@@ -104,16 +104,18 @@ function _renderWatchlistInsights(box, d) {
       : `<tr><td><a href="/stock/${encodeURIComponent(r.ticker)}" title="${_esc(r.name || "")}">${_esc(r.ticker)}</a>
           ${r.traded_on_market_date ? "" : `<span class="text-dim" title="Did not trade in the latest session">*</span>`}
           <div class="text-dim" style="font-size:.74rem;">${_esc(r.sector || "")}</div></td>
-        <td class="num ${_signCls(r.change_pct)}">${r.change_pct == null ? "—" : _esc(_signedPct(r.change_pct))}</td>
+        <td class="num">${r.change_pct == null ? "—" : (typeof _chgHTML === "function" ? _chgHTML(r.change_pct) : _esc(_signedPct(r.change_pct)))}</td>
         <td class="num ${_signCls(r.ret_1w)}">${r.ret_1w == null ? "—" : _esc(_signedPct(r.ret_1w))}</td>
         <td class="num ${_signCls(r.ret_1m)}">${r.ret_1m == null ? "—" : _esc(_signedPct(r.ret_1m))}</td>
         <td>${_esc(r.trend || "—")}</td><td class="num">${r.rsi_14 == null ? "—" : r.rsi_14}</td>
         <td class="num">${r.relative_volume == null ? "—" : `${r.relative_volume}x`}</td></tr>
-      <tr class="pi-detail"><td></td><td colspan="6"><div class="pi-detail-grid">
+      <tr class="pi-detail"><td></td><td colspan="6"><details class="pi-more">
+        <summary>${(r.flags || []).filter((f) => f.level !== "info").length} to look at · ${r.recent_news.length} headline${r.recent_news.length === 1 ? "" : "s"}</summary>
+        <div class="pi-detail-grid">
         <div><div class="pi-sub">Worth a look</div>${_piFlags(r.flags, "Nothing flagged.")}</div>
         <div><div class="pi-sub">Recent headlines (14 days)</div>${r.recent_news.length ? `<ul class="pi-news">${r.recent_news.map((n) => `<li><a href="${_esc(n.url)}" target="_blank" rel="noopener noreferrer">${_esc(n.title)}</a>
             <span class="an-rule">${_esc(n.date)} · ${_esc(n.category_label || "")}</span></li>`).join("")}</ul>` : `<span class="text-dim">None</span>`}</div>
-      </div></td></tr>`).join("")}
+      </div></details></td></tr>`).join("")}
     </tbody></table></div>
     <p class="an-note text-dim">* did not trade in the latest session. Checks are fixed rules on end-of-day data; headlines are matched to a company by name from ShareSansar and some may be missed. Not a recommendation to buy or sell.</p>`;
   box.innerHTML = html;

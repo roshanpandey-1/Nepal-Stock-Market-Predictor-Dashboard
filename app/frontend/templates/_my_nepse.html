@@ -1,0 +1,26 @@
+{#- Shared header for the three My NEPSE pages: title, the portfolio summary and the section tabs.
+    The summary tiles use the ids account.js fills on the portfolio page; my_nepse.js fills them
+    on the watchlist and alerts pages from the same /api/me/portfolio endpoint. -#}
+{% macro head(active, title, sub) -%}
+<div class="mn-head">
+  <div class="mn-title-row">
+    <div>
+      <div class="eyebrow">My NEPSE</div>
+      <h1>{{ title }}</h1>
+      <p class="page-sub">{{ sub }}</p>
+    </div>
+    {% if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+  </div>
+  <div class="mn-summary" id="pf-tiles" aria-label="Portfolio summary">
+    <div class="stat-tile sm prov prov-calculated"><div class="label">Portfolio value</div><div class="value" id="pf-value">—</div><div class="hint">at last traded prices</div></div>
+    <div class="stat-tile sm prov prov-calculated"><div class="label" id="pf-day-label">Today's change</div><div class="value" id="pf-day">—</div></div>
+    <div class="stat-tile sm prov prov-calculated"><div class="label" id="pf-pl-label">Total profit / loss</div><div class="value" id="pf-pl">—</div></div>
+    <div class="stat-tile sm"><div class="label">Holdings</div><div class="value" id="pf-count">—</div></div>
+  </div>
+  <nav class="mn-tabs" aria-label="My NEPSE">
+    <a href="{{ url_for('acct.watchlist_page') }}" {% if active == 'watchlist' %}aria-current="page"{% endif %}>Watchlist</a>
+    <a href="{{ url_for('acct.portfolio') }}" {% if active == 'portfolio' %}aria-current="page"{% endif %}>Portfolio</a>
+    <a href="{{ url_for('acct.alerts_page') }}" {% if active == 'alerts' %}aria-current="page"{% endif %}>Alerts</a>
+  </nav>
+</div>
+{%- endmacro %}
