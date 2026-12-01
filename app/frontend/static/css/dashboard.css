@@ -68,7 +68,7 @@
   font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 600; color: var(--c-on-calc);
   background: var(--c-calc); border-radius: var(--r-control); padding: 2px 8px; cursor: help;
 }
-/* the chart fills whatever height the card gets beside breadth and Your stocks */
+/* on phones and tablets the chart has its own height; on desktop see "Index chart row" below */
 .index-chart-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 280px; }
 .index-chart { flex: 1 1 auto; position: relative; min-height: 280px; }
 .dash-chart .chart-legend { margin-bottom: var(--sp-1); }
@@ -209,8 +209,11 @@
 .idx-note { margin: var(--sp-2) 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-muted); }
 .card-head .src-badge { margin-left: 0; }
 
-.ys-block:empty { display: none; }
-.ys-block { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-hairline); }
+.ys-tabs { display: flex; margin-bottom: var(--sp-3); }
+.ys-tabs button { flex: 1 1 0; }
+.ys-panel { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.ys-panel[hidden] { display: none; }
+.ys-foot { margin-top: auto; padding-top: var(--sp-3); font-size: var(--fs-label); font-weight: 600; }
 .ys-head { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; color: var(--c-ink-muted); margin-bottom: 4px; }
 .ys-empty, .ys-line { margin: 0; font-size: var(--fs-label); line-height: 19px; color: var(--c-ink-muted); }
 .ys-line a { font-weight: 600; }
@@ -271,3 +274,21 @@
 #breadth-panel > #live-body { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
 .pf-card > .pf-empty { margin-top: auto; }
 .pf-card > .pf-actions { margin-bottom: auto; }
+
+/* --- Index chart row: the chart sets the row height, the side column fits inside it ---
+   Signing in fills Your stocks with portfolio, watchlist and alert lines. That used to make
+   the side column taller, and the chart stretched to match. Now the chart keeps one height
+   whoever is signed in, and the side column can't push the row taller: Your stocks shows a
+   fixed shape (one tab at a time: totals, 3 watchlist moves or 1 alert line) and scrolls
+   inside its card if something still doesn't fit. Below 1100px the side cards sit under the chart. */
+@media (min-width: 1100px) {
+  /* one fixed card height for everyone: tall enough for breadth plus Your stocks beside it;
+     the chart takes whatever the header and caption leave */
+  .dash-grid--main > .dash-chart { min-height: 600px; }
+  .index-chart-wrap, .index-chart { min-height: 340px; }
+  .dash-grid--main > .dash-side { height: 0; min-height: 100%; }
+  .dash-side > #breadth-panel { flex: 0 0 auto; }
+  .dash-side > .pf-card { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+/* the alert summary is one sentence of any length: keep it to two lines (full text on hover) */
+.ys-line { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

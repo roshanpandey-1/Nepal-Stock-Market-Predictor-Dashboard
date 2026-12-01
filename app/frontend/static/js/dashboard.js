@@ -50,17 +50,21 @@
     try {
       const r = await fetch("/api/me/watchlist", { credentials: "same-origin", headers: { Accept: "application/json" } });
       if (!r.ok) throw new Error(r.status);
-      const items = ((await r.json()).items || []).filter((i) => i.change_pct != null);
-      if (!items.length) {
-        body.innerHTML = `<div class="ys-head">Watchlist</div><p class="ys-empty">No stocks followed yet. <a href="/watchlist">Add some</a></p>`;
+      const all = (await r.json()).items || [];
+      const items = all.filter((i) => i.change_pct != null);
+      if (!all.length) {
+        body.innerHTML = `<p class="ys-empty">You aren't following any stocks yet.</p>
+          <a class="ys-foot" href="/watchlist">Add stocks to your watchlist</a>`;
         return;
       }
       items.sort((a, b) => Math.abs(b.change_pct) - Math.abs(a.change_pct));
-      body.innerHTML = `<div class="ys-head">Watchlist, biggest moves</div><ul class="ys-list">${items.slice(0, 3).map((i) =>
+      body.innerHTML = `<div class="ys-head">Biggest moves today</div>${items.length ? `<ul class="ys-list">${items.slice(0, 3).map((i) =>
         `<li><a href="/stock/${encodeURIComponent(i.ticker)}" title="${esc(i.name || "")}">${esc(i.ticker)}</a>
-          <span class="num">${i.ltp == null ? "—" : Number(i.ltp).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>${chg(i.change_pct)}</li>`).join("")}</ul>`;
+          <span class="num">${i.ltp == null ? "—" : Number(i.ltp).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>${chg(i.change_pct)}</li>`).join("")}</ul>`
+        : `<p class="ys-empty">None of them has traded today.</p>`}
+        <a class="ys-foot" href="/watchlist">All ${all.length} in your watchlist</a>`;
     } catch (e) {
-      body.innerHTML = "";
+      body.innerHTML = `<p class="ys-empty">Couldn't load your watchlist. <a href="/watchlist">Open it</a></p>`;
     }
   }
 
@@ -73,17 +77,19 @@
       if (!r.ok) throw new Error(r.status);
       const alerts = (await r.json()).alerts || [];
       if (!alerts.length) {
-        body.innerHTML = `<div class="ys-head">Alerts</div><p class="ys-empty">No alerts set. <a href="/alerts">Create one</a></p>`;
+        body.innerHTML = `<p class="ys-empty">No alerts set. You'll get an email when a stock meets a condition you choose.</p>
+          <a class="ys-foot" href="/alerts">Create an alert</a>`;
         return;
       }
       const active = alerts.filter((a) => a.active).length;
       const fired = alerts.filter((a) => a.last_fired).sort((a, b) => String(b.last_fired).localeCompare(String(a.last_fired)))[0];
-      body.innerHTML = `<div class="ys-head">Alerts</div>
-        <p class="ys-line">${active} of ${alerts.length} on${fired
-          ? ` · last emailed ${esc(shortDay(fired.last_fired))}: <a href="/stock/${encodeURIComponent(fired.ticker)}">${esc(fired.ticker)}</a> ${esc(fired.description || "")}`
-          : " · none has fired yet"}</p>`;
+      body.innerHTML = `<div class="ys-head">${active} of ${alerts.length} switched on</div>
+        <p class="ys-line" title="${fired ? esc(`${fired.ticker} ${fired.description || ""}`) : ""}">${fired
+          ? `Last emailed ${esc(shortDay(fired.last_fired))}: <a href="/stock/${encodeURIComponent(fired.ticker)}">${esc(fired.ticker)}</a> ${esc(fired.description || "")}`
+          : "None has fired yet."}</p>
+        <a class="ys-foot" href="/alerts">Manage alerts</a>`;
     } catch (e) {
-      body.innerHTML = "";
+      body.innerHTML = `<p class="ys-empty">Couldn't load your alerts. <a href="/alerts">Open them</a></p>`;
     }
   }
 
@@ -108,8 +114,8 @@
       const d = await r.json();
       const rows = d.holdings || [];
       if (!rows.length) {
-        body.innerHTML = `<p class="pf-empty">You haven't added any holdings yet.</p>
-          <div class="pf-actions"><a class="btn-primary-nepse sm" href="/portfolio">Add a holding</a></div>`;
+        body.innerHTML = `<p class="ys-empty">You haven't added any holdings yet.</p>
+          <a class="ys-foot" href="/portfolio">Add a holding</a>`;
         return;
       }
       const t = d.totals || {};
@@ -118,7 +124,8 @@
       body.innerHTML = `<div class="ys-head">Portfolio value at last traded price</div>
         <div class="pf-value">${money(t.value_ltp)}</div>
         <div class="pf-day">${typeof _chgHTML === "function" ? _chgHTML(pct, t.day_pl) : ""} <span class="text-dim">today</span></div>
-        <div class="pf-sub">${rows.length} holding${rows.length === 1 ? "" : "s"} · ${d.market_open === false ? "market closed" : "live prices"}</div>`;
+        <div class="pf-sub">${d.market_open === false ? "Market closed" : "Live prices"}</div>
+        <a class="ys-foot" href="/portfolio">All ${rows.length} holding${rows.length === 1 ? "" : "s"} in your portfolio</a>`;
     } catch (e) {
       body.innerHTML = `<div class="ui-error" role="alert"><strong>Couldn't load your portfolio</strong>Open the portfolio page to try again.</div>`;
     }
@@ -159,6 +166,27 @@
     if (!input) return;
     window.scrollTo({ top: 0, behavior: "smooth" });
     input.focus();
+  });
+
+  // --- Your stocks tabs: Portfolio / Watchlist / Alerts (arrow keys move between them)
+  const ysTabs = Array.from(document.querySelectorAll(".ys-tabs [role=tab]"));
+  function showYs(tab, focus) {
+    ysTabs.forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  ysTabs.forEach((t, i) => {
+    t.addEventListener("click", () => showYs(t));
+    t.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (step) { e.preventDefault(); showYs(ysTabs[(i + step + ysTabs.length) % ysTabs.length], true); }
+    });
   });
 
   greet();

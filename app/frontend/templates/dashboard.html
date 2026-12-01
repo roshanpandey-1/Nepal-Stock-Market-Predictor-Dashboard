@@ -102,9 +102,16 @@
         {% if current_user %}<a class="card-link" href="{{ url_for('acct.portfolio') }}">My NEPSE</a>{% endif %}
       </div>
       {% if current_user %}
-      <div id="pf-card-body" data-signed-in="1">{{ ui.skeleton(2) }}</div>
-      <div id="wl-card-body" class="ys-block"></div>
-      <div id="al-card-body" class="ys-block"></div>
+      {# One tab at a time, so the card keeps the same size however many holdings,
+         watched stocks or alerts someone has; the full lists live in My NEPSE. #}
+      <div class="seg-tabs ys-tabs" role="tablist" aria-label="Your stocks">
+        <button type="button" role="tab" id="ys-tab-pf" aria-controls="pf-card-body" aria-selected="true" class="active">Portfolio</button>
+        <button type="button" role="tab" id="ys-tab-wl" aria-controls="wl-card-body" aria-selected="false" tabindex="-1">Watchlist</button>
+        <button type="button" role="tab" id="ys-tab-al" aria-controls="al-card-body" aria-selected="false" tabindex="-1">Alerts</button>
+      </div>
+      <div id="pf-card-body" class="ys-panel" role="tabpanel" aria-labelledby="ys-tab-pf" data-signed-in="1">{{ ui.skeleton(2) }}</div>
+      <div id="wl-card-body" class="ys-panel" role="tabpanel" aria-labelledby="ys-tab-wl" hidden>{{ ui.skeleton(2) }}</div>
+      <div id="al-card-body" class="ys-panel" role="tabpanel" aria-labelledby="ys-tab-al" hidden>{{ ui.skeleton(1) }}</div>
       {% else %}
       <p class="pf-empty">Log in to see your holdings at live prices, your watchlist's moves and the alerts that fired.</p>
       <div class="pf-actions">
@@ -322,7 +329,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 <script>initLiveMarket();</script>
 {% endblock %}
