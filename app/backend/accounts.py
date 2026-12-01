@@ -494,7 +494,7 @@ def _known_ticker(ticker):
     from . import routes as r
     if ticker in set(r._ticker_list()):
         return True
-    return bool(r._live_quote_safe(ticker))
+    return bool(r._live_quote_safe(ticker, wait=True))  # rare: a live-only scrip being added
 
 
 # --- pages ---------------------------------------------------------------------

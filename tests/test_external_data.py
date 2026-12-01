@@ -179,7 +179,7 @@ def test_pages_render_with_external_data(tmp_path, monkeypatch):
     from app.backend import routes
     monkeypatch.setattr(routes, "DATA_DIR", d)
     monkeypatch.setattr(routes, "PROCESSED_DIR", d / "processed")
-    monkeypatch.setattr(routes, "_live_quote_safe", lambda t: None)
+    monkeypatch.setattr(routes, "_live_quote_safe", lambda t, wait=False: None)
     app = create_app()
     app.config["TESTING"] = True
     c = app.test_client()

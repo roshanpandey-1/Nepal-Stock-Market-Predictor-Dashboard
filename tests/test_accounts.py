@@ -40,7 +40,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(routes, "_ticker_list", lambda: ["NABIL", "SCB", "NLIC"])
     monkeypatch.setattr(routes, "_company_names", lambda: {"NABIL": "Nabil Bank", "SCB": "Standard Chartered"})
     monkeypatch.setattr(routes, "_ticker_sector", lambda t: {"NABIL": "Commercial Banks", "SCB": "Commercial Banks"}.get(t))
-    monkeypatch.setattr(routes, "_live_quote_safe", lambda t: None)
+    monkeypatch.setattr(routes, "_live_quote_safe", lambda t, wait=False: None)
     monkeypatch.setattr(routes, "_latest_quote", lambda t: {
         "date": "2026-10-12", "close": 1000.0, "prev_close": 990.0, "change": 10.0, "change_pct": 1.01} if t in ("NABIL", "SCB", "NLIC") else None)
     app = create_app()

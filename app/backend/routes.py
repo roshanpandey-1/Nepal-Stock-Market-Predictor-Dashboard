@@ -320,12 +320,12 @@ def _latest_quote(ticker):
     return quote
 
 
-def _live_quote_safe(ticker):
-    """Live quote for a ticker, or None. Never raises, never blocks long --
-    reads the same cached snapshot the dashboard uses."""
+def _live_quote_safe(ticker, wait=False):
+    """Live quote for a ticker, or None. Never raises. Reads the cached snapshot the
+    dashboard uses; with wait=False it doesn't wait for the first NEPSE fetch after a restart."""
     try:
         from app.backend.api import _live_market  # loaded at startup with the api blueprint
-        return _live_market().get_live_quote(ticker)
+        return _live_market().get_live_quote(ticker, wait=wait)
     except Exception:
         return None
 
@@ -342,6 +342,9 @@ def stock_detail(ticker):
     # movers tables) with no history behind them -- serve those as a live-only
     # page instead of a 404.
     if sector is None:
+        if not live:
+            # a live-only scrip has nothing else to show: worth waiting for the first fetch
+            live = _live_quote_safe(ticker, wait=True)
         if not live:
             abort(404, description=f"No data for ticker '{ticker}'")
         return render_template(

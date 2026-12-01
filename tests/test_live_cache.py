@@ -85,3 +85,22 @@ def test_complete_answer_replaces_the_cache(monkeypatch):
     monkeypatch.setattr(L, "fetch_live_snapshot", lambda: dict(FULL_OPEN, n="new"))
     assert L.get_live_snapshot(force=True)["n"] == "new"
 
+
+# --- Cold start: pages that only add live prices never wait for NEPSE (QA BUG-02) ------
+def test_quote_lookup_does_not_wait_for_the_first_fetch(fake_fetch):
+    t0 = time.time()
+    assert L.get_live_quote("NABIL") is None            # nothing cached yet: no live price
+    assert time.time() - t0 < 0.2                       # ...and no 0.5 s wait for "NEPSE"
+    time.sleep(0.8)
+    assert len(fake_fetch) == 1                         # the fetch it started has finished
+    assert L._cache["data"]["n"] == 1
+
+
+def test_warm_up_fills_the_cache_in_the_background(fake_fetch):
+    L.warm_in_background()
+    assert L._cache["data"] is None                     # returned at once
+    time.sleep(0.8)
+    assert L._cache["data"]["n"] == 1
+    L.warm_in_background()                              # already warm: no second fetch
+    time.sleep(0.1)
+    assert len(fake_fetch) == 1

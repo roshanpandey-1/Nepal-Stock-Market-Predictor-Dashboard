@@ -86,6 +86,7 @@ def create_app(test_config=None):
     _security_headers(app, https=on_render)
     if on_render or os.environ.get("WARM_CACHE") == "1":
         _warm_market_table()
+        _warm_live_data()
     return app
 
 
@@ -184,6 +185,15 @@ def _log_slow_requests(app):
                 logger.warning("slow_request method=%s path=%s status=%s seconds=%.2f",
                                request.method, request.path, response.status_code, secs)
         return response
+
+
+def _warm_live_data():
+    """Sign in to NEPSE and fetch the first live snapshot in the background at start-up."""
+    try:
+        from app.backend.api import _live_market
+        _live_market().warm_in_background()
+    except Exception:
+        logger.exception("could not start the live data warm-up")
 
 
 def _warm_market_table():

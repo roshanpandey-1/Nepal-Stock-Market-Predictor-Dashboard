@@ -841,7 +841,21 @@ def _refresh_in_background():
     threading.Thread(target=work, name="nepse-refresh", daemon=True).start()
 
 
-def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False):
+LOADING = {"available": False, "loading": True, "reason": "Live data is still loading",
+           "market_open": None, "stale": False, "_quotes": {}, "_breadth_quotes": {}}
+
+
+def warm_in_background():
+    """Start the first NEPSE fetch as soon as the app boots (QA BUG-02).
+
+    The first fetch after a restart signs in to NEPSE, which runs the library's WebAssembly
+    token code and took about 6 s on Render's free CPU (plus ~2.5 s of data calls). Doing it
+    at start-up means the first visitor usually finds the data ready instead of waiting."""
+    if _cache["data"] is None:
+        _refresh_in_background()
+
+
+def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False, wait=True):
     """Cached live snapshot.
 
     One fetch serves every visitor for `ttl` seconds. When the cache is older than that,
@@ -850,6 +864,10 @@ def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False):
     concurrent requests never start several fetches. Only the very first call, with nothing
     cached yet, waits for a fetch; other first-time callers wait for that same fetch.
     On failure the previous snapshot is kept (marked stale) rather than an error.
+
+    wait=False never blocks: with nothing cached yet it starts the fetch in the background
+    and returns LOADING at once. Pages that only use live prices as an extra (portfolio,
+    watchlist, stock page) call it that way and show the last closing prices meanwhile.
     """
     now = time.time()
     cached = _cache["data"]
@@ -860,6 +878,9 @@ def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False):
         if now - _cache["ts"] > 3 * ttl:          # refreshes keep failing: say the data is old
             return dict(cached, stale=True)
         return cached
+    if not wait and not force:
+        _refresh_in_background()
+        return LOADING
     with _refresh_lock:
         if not force and _cache["data"] is not None and (time.time() - _cache["ts"]) < ttl:
             return _cache["data"]   # another thread filled it while we waited
@@ -874,7 +895,7 @@ def reset_state():
     _circuit["open_until"] = 0.0
 
 
-def get_live_quote(ticker):
+def get_live_quote(ticker, wait=False):
     """Live quote for one ticker, or None if unavailable.
 
     Reads from the same cached snapshot the dashboard uses, so calling this
@@ -882,7 +903,8 @@ def get_live_quote(ticker):
     """
     if not ticker:
         return None
-    snapshot = get_live_snapshot()
+    # by default never wait for NEPSE: the caller falls back to the last closing price (QA BUG-02)
+    snapshot = get_live_snapshot(wait=wait)
     if not snapshot.get("available"):
         return None
     quote = (snapshot.get("_quotes") or {}).get(str(ticker).strip().upper())
