@@ -59,7 +59,7 @@ def test_base_links_stylesheets_in_order():
     assert order == sorted(order)
     assert html.index("bootstrap.min.css") < order[0]
     assert "css/main.css" not in html
-    assert "IBM+Plex+Sans" in html
+    assert "fonts/fonts.css" in html and "fonts.googleapis" not in html   # self-hosted font (QA BUG-14)
     for n in ("tokens", "base", "components", "legacy"):
         assert (CSS / f"{n}.css").is_file()
 

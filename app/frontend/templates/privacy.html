@@ -3,7 +3,7 @@
 {% block content %}
 <div class="legal-page">
 <h1>Privacy Policy</h1>
-<p class="text-dim">Last updated: 24 October 2026</p>
+<p class="text-dim">Last updated: 1 December 2026</p>
 
 <p>NEPSE Intelligence is a personal, educational project. This page explains what it stores about you and why.
 You can use the dashboard, stock pages and backtest without an account; nothing about you is stored then.</p>
@@ -13,8 +13,10 @@ You can use the dashboard, stock pages and backtest without an account; nothing 
   <li>Your email address and, if you give it, your name.</li>
   <li>A securely hashed version of your password (never the password itself). If you sign in with Google, we
       store Google's account ID for you instead, along with the name and email Google shares.</li>
-  <li>The stocks on your watchlist, the holdings you enter in your portfolio, and your recent stock searches
-      (used to show your search history and to suggest stocks from sectors you follow).</li>
+  <li>The stocks on your watchlist, the holdings you enter in your portfolio (symbol, number of shares and, if you
+      give it, your average buy price), and your recent stock searches (used to show your search history and to
+      suggest stocks from sectors you follow).</li>
+  <li>The alerts you set: the stock, the condition, whether the alert is on, and when it last emailed you.</li>
 </ul>
 
 <h2 class="h5 mt-4">Google sign-in</h2>
@@ -26,13 +28,16 @@ email is verified. We do not get access to your Gmail, contacts, files or any ot
 There is no advertising or third-party tracking.</p>
 
 <h2 class="h5 mt-4">Who else handles your data</h2>
-<p>The site runs on Render and stores accounts in a hosted PostgreSQL database. Password-reset emails are sent
-through Brevo, which receives your email address only to deliver that message. We do not sell or share your data
-with anyone else.</p>
+<p>The site runs on Render, which routes its traffic through Cloudflare, and stores accounts in a hosted PostgreSQL
+database. Password-reset emails and the alert emails you ask for are sent through Brevo, which receives your email
+address and the message only to deliver it. We do not sell or share your data with anyone else.</p>
+<p>Like any website, the services that deliver its pages see your IP address and browser details when you visit:
+Render and Cloudflare for every page, and jsDelivr, which serves some of the site's code libraries. They use this
+to deliver and protect the site under their own privacy policies. The site's font is served from the site itself.</p>
 
 <h2 class="h5 mt-4">Deleting your data</h2>
 <p>You can delete your account at any time from your <a href="{{ url_for('acct.profile') }}">Profile</a> page.
-This permanently removes your account, watchlist, portfolio and search history.</p>
+This permanently removes your account, watchlist, portfolio, alerts and search history.</p>
 
 <h2 class="h5 mt-4">Contact</h2>
 <p>Questions about this policy: <a href="mailto:nepse.intelligence0852@gmail.com">nepse.intelligence0852@gmail.com</a>.</p>
