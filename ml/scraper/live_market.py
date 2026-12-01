@@ -81,6 +81,27 @@ def _patch_nepse_time_parsing(manager_cls):
         manager_cls.convertToDateTime = lambda self, date_time_str: _parse_nepse_time(date_time_str)
 
 
+# The NEPSE library is imported once, here, when the app starts (app/backend/api.py and
+# routes.py import this module at load time). It used to be imported lazily from the
+# fetch threads while request threads were importing this module, and on Python 3.11
+# under gunicorn's threaded worker that left a _DeadlockError that came back on every
+# request until the server restarted (seen on Render on 2026-12-01). A missing or wrong
+# library must still not stop the app booting, so the error is kept and raised as an
+# ImportError when a client is first needed.
+try:
+    from nepse import Nepse as _Nepse
+except Exception as _exc:  # library missing or broken
+    _Nepse = None
+    _NEPSE_IMPORT_ERROR = f"{type(_exc).__name__}: {_exc}"
+else:
+    _NEPSE_IMPORT_ERROR = None
+    try:
+        from nepse import DummyIDUtils as _DummyIDUtils
+        _patch_nepse_time_parsing(_DummyIDUtils._DummyIDManager)
+    except Exception:  # pragma: no cover - other library versions
+        logger.debug("NEPSE dummy-id time parser not patched; continuing")
+
+
 def _get_client():
     """Create the NEPSE client lazily.
 
@@ -94,13 +115,9 @@ def _get_client():
     with _client_lock:
         if _client is not None:
             return _client
-        from nepse import Nepse  # imported lazily on purpose
-        try:
-            from nepse import DummyIDUtils
-            _patch_nepse_time_parsing(DummyIDUtils._DummyIDManager)
-        except Exception:  # pragma: no cover - other library versions
-            logger.debug("NEPSE dummy-id time parser not patched; continuing")
-        client = Nepse()
+        if _Nepse is None:
+            raise ImportError(_NEPSE_IMPORT_ERROR or "nepse library not available")
+        client = _Nepse()
         # NEPSE's certificate chain is frequently misconfigured. The library
         # exposes this switch for that reason; it is scoped to this client
         # only and affects no other HTTP in the app.

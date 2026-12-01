@@ -415,6 +415,22 @@ def market_overview():
     })
 
 
+# Imported at startup, not inside the request handlers: importing it from several
+# request threads at once caused a repeating _DeadlockError (see ml/scraper/live_market.py).
+try:
+    from ml.scraper import live_market as _live_market_module
+    _LIVE_IMPORT_ERROR = None
+except Exception as _exc:  # never stop the app booting over live data
+    _live_market_module = None
+    _LIVE_IMPORT_ERROR = _exc
+
+
+def _live_market():
+    if _live_market_module is None:
+        raise ImportError(f"live market module unavailable: {_LIVE_IMPORT_ERROR}")
+    return _live_market_module
+
+
 @api.route("/live")
 def live_market():
     """Live NEPSE market snapshot (index, market status, top movers).
@@ -429,8 +445,7 @@ def live_market():
     daily candles -- see README "Known limitation".
     """
     try:
-        from ml.scraper.live_market import get_live_snapshot
-        snapshot = dict(get_live_snapshot())
+        snapshot = dict(_live_market().get_live_snapshot())
         # per-ticker lookup is server-side only; all ~333 rows would bloat
         # every 60s poll for data the dashboard doesn't display
         snapshot.pop("_quotes", None)
@@ -455,8 +470,7 @@ def live_breadth_list(bucket):
     /api/live, so no extra NEPSE call. Always 200 with an `available` flag."""
     bucket = (bucket or "").strip().lower()
     try:
-        from ml.scraper.live_market import get_breadth_list
-        result = get_breadth_list(bucket)
+        result = _live_market().get_breadth_list(bucket)
         if result is None:
             return jsonify({"available": False, "bucket": bucket,
                             "reason": "unknown bucket", "rows": [], "count": 0}), 404
@@ -477,8 +491,7 @@ def live_quote(ticker):
     """
     ticker = (ticker or "").strip().upper()
     try:
-        from ml.scraper.live_market import get_live_quote
-        quote = get_live_quote(ticker)
+        quote = _live_market().get_live_quote(ticker)
         if not quote:
             return jsonify({"available": False, "ticker": ticker})
         quote["available"] = True

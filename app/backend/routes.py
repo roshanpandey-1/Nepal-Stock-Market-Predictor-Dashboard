@@ -320,8 +320,8 @@ def _live_quote_safe(ticker):
     """Live quote for a ticker, or None. Never raises, never blocks long --
     reads the same cached snapshot the dashboard uses."""
     try:
-        from ml.scraper.live_market import get_live_quote
-        return get_live_quote(ticker)
+        from app.backend.api import _live_market  # loaded at startup with the api blueprint
+        return _live_market().get_live_quote(ticker)
     except Exception:
         return None
 
