@@ -57,7 +57,15 @@
       : "";
   }
 
+  // The heading names the range actually shown (QA BUG-09)
+  const RANGE_TITLE = { "1W": "past week", "1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "1Y": "past year" };
+  function setTitle() {
+    const h = document.getElementById("chart-title");
+    if (h && RANGE_TITLE[range]) h.textContent = `Daily price, ${RANGE_TITLE[range]}`;
+  }
+
   function applyRange() {
+    setTitle();
     if (!chart || !data.length) return;
     const n = RANGES[range], len = data.length;
     if (!n || n >= len) chart.timeScale().fitContent();
@@ -125,6 +133,7 @@
       x.classList.toggle("active", on);
       x.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    setTitle();
     if (ranges) ranges.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       range = b.dataset.range;
       ranges.querySelectorAll("button").forEach((x) => { const on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
@@ -142,8 +151,7 @@
   window.initStockChart = async function (ticker) {
     wireControls();
     try {
-      const r = await fetch(`/api/forecast/${encodeURIComponent(ticker)}`);
-      const d = await r.json();
+      const d = await forecastJSON(ticker);
       data = (d.history || []).filter((x) => x && x.date && x.close != null);
       if (!data.length) {
         message(`<div class="ui-empty"><p>No daily prices are stored for ${ticker} yet.</p></div>`);

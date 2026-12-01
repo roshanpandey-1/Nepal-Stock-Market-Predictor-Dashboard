@@ -51,7 +51,7 @@
 {# ---------- Chart first ---------- #}
 <section class="card-panel stock-chart-panel" id="sec-chart" aria-labelledby="chart-title">
   <div class="card-head stock-chart-head">
-    <div class="card-title-row"><h2 id="chart-title">Daily price, last year</h2>{{ ui.provenance('data', 'Prices as published; nothing is adjusted or filled in') }}</div>
+    <div class="card-title-row"><h2 id="chart-title">Daily price, past 6 months</h2>{{ ui.provenance('data', 'Prices as published; nothing is adjusted or filled in') }}</div>
     <div class="stock-chart-controls">
       <div class="seg-tabs" id="chart-range" role="group" aria-label="Time range">
         <button type="button" data-range="1W">1W</button>
@@ -78,18 +78,29 @@
 {% endif %}
 
 {# ---------- Latest session figures ---------- #}
+{# Untracked scrips (debentures, mutual funds) often come with no open/high/low/turnover
+   from NEPSE: show only the figures that exist, and no card at all when none do (QA BUG-30). #}
+{% set q = quote or {} %}
+{% set day_figs = [
+  ("Open", q.open, "q-open", "rs"), ("High", q.high, "q-high", "rs"), ("Low", q.low, "q-low", "rs"),
+  ("Previous close", q.prev_close, "q-prev", "rs"), ("Volume", q.volume, "q-volume", "int"),
+  ("Turnover", q.turnover, "q-turnover", "rs0")] %}
+{% if has_history or day_figs|selectattr(1, "ne", none)|list %}
 <section class="card-panel" id="sec-day" aria-labelledby="day-title">
-  <div class="card-head"><div class="card-title-row"><h2 id="day-title">Latest session</h2>{{ ui.provenance('data', 'As published by NEPSE (live) or in our end-of-day data') }}</div></div>
+  <div class="card-head"><div class="card-title-row"><h2 id="day-title">Latest session</h2>{{ ui.provenance('data', 'As published by NEPSE (live) or in our end-of-day data') }}{% if q.date %}<span class="asof-chip" id="day-asof">Session of {{ q.date }}</span>{% endif %}</div></div>
   <div class="day-grid">
-    {{ ui.figure("Open", ('Rs ' ~ '{:,.2f}'.format(quote.open)) if quote else None, small=True, value_id="q-open") }}
-    {{ ui.figure("High", ('Rs ' ~ '{:,.2f}'.format(quote.high)) if quote else None, small=True, value_id="q-high") }}
-    {{ ui.figure("Low", ('Rs ' ~ '{:,.2f}'.format(quote.low)) if quote else None, small=True, value_id="q-low") }}
-    {{ ui.figure("Previous close", ('Rs ' ~ '{:,.2f}'.format(quote.prev_close)) if quote and quote.prev_close is not none else None, small=True, value_id="q-prev") }}
-    {{ ui.figure("Volume", '{:,}'.format(quote.volume) if quote else None, hint="shares", small=True, value_id="q-volume") }}
-    {{ ui.figure("Turnover", ('Rs ' ~ '{:,.0f}'.format(quote.turnover)) if quote else None, small=True, value_id="q-turnover") }}
+    {% for label, v, vid, kind in day_figs %}{% if has_history or v is not none %}
+    {%- if v is none %}{% set shown = None %}
+    {%- elif kind == "int" %}{% set shown = '{:,}'.format(v) %}
+    {%- elif kind == "rs0" %}{# turnover in arba / crore / lakh, so it fits the tile #}
+      {%- set shown = ('Rs %.2f arba'|format(v / 1e9)) if v >= 1e9 else ('Rs %.2f crore'|format(v / 1e7)) if v >= 1e7 else ('Rs %.2f lakh'|format(v / 1e5)) if v >= 1e5 else ('Rs ' ~ '{:,.0f}'.format(v)) %}
+    {%- else %}{% set shown = 'Rs ' ~ '{:,.2f}'.format(v) %}{% endif %}
+    {{ ui.figure(label, shown, hint=("shares" if kind == "int" else None), small=True, value_id=vid) }}
+    {% endif %}{% endfor %}
     <div id="q-avg-wrap" style="display:none;">{{ ui.figure("Average price", None, small=True, value_id="q-avg") }}</div>
   </div>
 </section>
+{% endif %}
 
 {% if not has_history %}
 <div class="limitation-note">
@@ -210,8 +221,8 @@
 
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
 <script src="{{ url_for('static', filename='js/stock.js') }}"></script>
 <script>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Page not found · NEPSE Intelligence{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19 9 9l3.5 5 2.5-3.5L21.5 19"/><path d="M9 9l1.6 2.4"/></svg></span>
+  <h1>Page not found</h1>
+  <p class="text-dim">There's nothing at <code>{{ request.path }}</code>. If you were looking for a stock, search for its symbol or company name in the bar at the top.</p>
+  <p><a href="{{ url_for('main.dashboard') }}">Back to the market overview</a> · <a href="{{ url_for('main.screener_page') }}">Browse every stock in the screener</a></p>
+</div>
+{% endblock %}

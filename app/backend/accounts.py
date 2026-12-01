@@ -9,7 +9,6 @@ Auth: email + password (hashed with werkzeug) and optional Google sign-in
 state-changing request needs a CSRF token (form field or X-CSRF-Token header).
 """
 import logging
-import random
 import re
 import secrets
 import threading
@@ -207,27 +206,14 @@ def _start_session(user):
 
 
 # --- register / login / logout ------------------------------------------------
-def _suggest_emails(email, limit=3):
-    """Up to `limit` free Gmail addresses close to a taken one."""
-    local = email.split("@", 1)[0]
-    base = re.sub(r"[^a-z0-9._]", "", local.lower())[:40] or "user"
-    year = datetime.now().year
-    pool = {f"{base}{random.randint(10, 99)}", f"{base}{random.randint(100, 999)}",
-            f"{base}.{year}", f"{base}_{random.randint(10, 99)}",
-            f"{base}{year % 100}", f"{base}.nepse", f"{base}.{random.randint(1, 9)}"}
-    cands = [f"{c}@gmail.com" for c in sorted(pool)]
-    taken = {u.email for u in User.query.filter(User.email.in_(cands)).all()}
-    free = [c for c in cands if c not in taken]
-    random.shuffle(free)
-    return free[:limit]
-
-
+TAKEN_EMAIL = ("We couldn't create an account with this email. If it's yours, log in "
+               "or reset your password.")
 @acct.route("/register", methods=["GET", "POST"])
 def register():
     if current_user():
         return redirect(url_for("acct.portfolio"))
     nxt = request.values.get("next", "")
-    errors, suggestions = {}, []
+    errors = {}
     if request.method == "POST":
         email = (request.form.get("email") or "").strip().lower()
         name = (request.form.get("name") or "").strip()[:80] or None
@@ -235,15 +221,16 @@ def register():
         confirm = request.form.get("confirm") or ""
         if not EMAIL_RE.match(email) or len(email) > 254:
             errors["email"] = "Use a Gmail address, like name@gmail.com."
-        elif User.query.filter_by(email=email).first():
-            errors["email"] = "That email is already registered."
-            suggestions = _suggest_emails(email)
         if password_problem(password):
             errors["password"] = password_problem(password)
         elif password.lower() == email:
             errors["password"] = "The password can't be the same as your email."
         if "password" not in errors and confirm != password:
             errors["confirm"] = "Passwords don't match."
+        # Checked last, and only for an otherwise valid form, with a reply that doesn't
+        # suggest other people's addresses (QA BUG-17).
+        if not errors and User.query.filter_by(email=email).first():
+            errors["email"] = TAKEN_EMAIL
         if not errors:
             user = User(email=email, name=name, password_hash=generate_password_hash(password))
             db.session.add(user)
@@ -251,12 +238,11 @@ def register():
                 db.session.commit()
             except IntegrityError:  # lost a race with another sign-up
                 db.session.rollback()
-                errors["email"] = "That email is already registered."
-                suggestions = _suggest_emails(email)
+                errors["email"] = TAKEN_EMAIL
             else:
                 _start_session(user)
                 return redirect(_safe_next(nxt))
-    return render_template("register.html", next=nxt, errors=errors, suggestions=suggestions)
+    return render_template("register.html", next=nxt, errors=errors, email_taken=errors.get("email") == TAKEN_EMAIL)
 
 
 @acct.route("/login", methods=["GET", "POST"])
@@ -554,14 +540,18 @@ def api_watch_add():
     ticker = str(data.get("ticker") or "").strip().upper()
     if not TICKER_RE.match(ticker) or not _known_ticker(ticker):
         return jsonify({"ok": False, "error": f"'{ticker or '?'}' isn't a NEPSE symbol we track."}), 400
+    if WatchlistItem.query.filter_by(user_id=user.id, ticker=ticker).first():
+        # say so instead of "added" (QA BUG-27)
+        return jsonify({"ok": True, "ticker": ticker, "watching": True, "already": True})
     if WatchlistItem.query.filter_by(user_id=user.id).count() >= MAX_WATCHLIST:
         return jsonify({"ok": False, "error": f"Watchlist is full ({MAX_WATCHLIST} stocks)."}), 400
     db.session.add(WatchlistItem(user_id=user.id, ticker=ticker))
     try:
         db.session.commit()
     except IntegrityError:
-        db.session.rollback()  # already on the list -- treat as success
-    return jsonify({"ok": True, "ticker": ticker, "watching": True})
+        db.session.rollback()  # added by a second request at the same moment
+        return jsonify({"ok": True, "ticker": ticker, "watching": True, "already": True})
+    return jsonify({"ok": True, "ticker": ticker, "watching": True, "already": False})
 
 
 @acct.route("/api/me/watchlist/<ticker>", methods=["DELETE"])
@@ -752,8 +742,10 @@ def api_holding_save():
             qty = int(str(data.get("quantity")).replace(",", "").strip())
         except (TypeError, ValueError):
             raise pu.PortfolioError("Quantity must be a whole number of shares.")
-        if not 1 <= qty <= MAX_QTY:
+        if qty < 1:
             raise pu.PortfolioError("Quantity must be at least 1.")
+        if qty > MAX_QTY:
+            raise pu.PortfolioError(f"Quantity can be at most {MAX_QTY:,} shares.")
         has_cost_field = "avg_cost" in data
         avg_cost = None
         raw_cost = str(data.get("avg_cost") if has_cost_field else "").replace(",", "").strip()

@@ -46,8 +46,8 @@ async function initAlertsPage() {
               : `<span>Watching</span>`}</td>
           <td class="text-dim" data-label="Last alert">${a.last_fired ? `${_esc(a.last_fired)}` : "Never"}</td>
           <td class="num text-nowrap stack-actions">
-            <button class="btn-link-sm" data-toggle="${a.id}" data-active="${a.active ? 1 : 0}">${a.active ? "Pause" : "Resume"}</button>
-            <button class="btn-x" data-del="${a.id}" title="Delete alert" aria-label="Delete alert for ${_esc(a.ticker)}">✕</button>
+            <button class="btn-link-sm" data-toggle="${a.id}" data-active="${a.active ? 1 : 0}" aria-label="${a.active ? "Pause" : "Resume"} alert for ${_esc(a.ticker)}: ${_esc(a.description)}">${a.active ? "Pause" : "Resume"}</button>
+            <button class="btn-x" data-del="${a.id}" data-desc="${_esc(a.ticker)} ${_esc(a.description)}" title="Delete alert" aria-label="Delete alert for ${_esc(a.ticker)}: ${_esc(a.description)}">✕</button>
           </td></tr>`).join("")}</tbody></table></div>`;
     } catch (e) {
       list.innerHTML = `<p class="text-dim mb-0">${_esc(e.message)}</p>`;
@@ -77,7 +77,8 @@ async function initAlertsPage() {
     try {
       if (t) {
         await acctApi(`/api/me/alerts/${t.dataset.toggle}`, { method: "PATCH", body: { active: t.dataset.active !== "1" } });
-      } else if (d && confirm("Delete this alert?")) {
+      } else if (d && await confirmAction({ title: "Delete this alert?", confirmLabel: "Delete alert",
+        body: `You'll stop getting emails for: ${d.dataset.desc}.` })) {
         await acctApi(`/api/me/alerts/${d.dataset.del}`, { method: "DELETE" });
       } else return;
       await load();

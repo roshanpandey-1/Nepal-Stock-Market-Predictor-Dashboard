@@ -19,10 +19,7 @@
     <label class="field"><span>Email <em>(Gmail address)</em></span>
       <input type="email" name="email" required autocomplete="email" placeholder="name@gmail.com" pattern="[A-Za-z0-9._%+\-]+@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]" title="Use a Gmail address, like name@gmail.com" value="{{ request.form.get('email','') }}" {% if errors.email %}class="invalid" aria-invalid="true"{% endif %}>
       {% if errors.email %}<small class="field-error">{{ errors.email }}
-        {% if suggestions %}<br>Try one of these:
-          {% for sg in suggestions %}<button type="button" class="suggest-chip" data-email="{{ sg }}">{{ sg }}</button>{% endfor %}
-        {% endif %}
-        {% if errors.email == 'That email is already registered.' %}<br>Already yours? <a href="{{ url_for('acct.login', next=next) if next else url_for('acct.login') }}">Log in</a>{% endif %}
+        {% if email_taken %}<br><a href="{{ url_for('acct.login', next=next) if next else url_for('acct.login') }}">Log in</a> or <a href="{{ url_for('acct.forgot_password') }}">reset your password</a>{% endif %}
       </small>{% endif %}
     </label>
     <label class="field"><span>Password <em>(8+ characters, with a capital letter, a number and a special character)</em></span>

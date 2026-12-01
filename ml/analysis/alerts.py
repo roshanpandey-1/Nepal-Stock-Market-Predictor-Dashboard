@@ -36,6 +36,21 @@ def kinds_for_ui():
             for k, v in KINDS.items()]
 
 
+def _nep_number(x):
+    """10,00,000 / 0.01 / 150: Nepali digit grouping, no scientific notation (QA BUG-23)."""
+    x = float(x)
+    whole, frac = divmod(round(abs(x), 2), 1)
+    digits = str(int(whole))
+    if len(digits) > 3:
+        head, tail = digits[:-3], digits[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:]); head = head[:-2]
+        digits = ",".join(([head] if head else []) + groups + [tail])
+    text = digits + (f"{frac:.2f}"[1:].rstrip("0").rstrip(".") if frac else "")
+    return ("-" if x < 0 else "") + text
+
+
 def validate(kind, threshold=None, category=None):
     """(threshold, category) cleaned, or ValueError with a message safe to show the user."""
     if kind not in KINDS:
@@ -49,7 +64,7 @@ def validate(kind, threshold=None, category=None):
         except (TypeError, ValueError):
             raise ValueError("Enter a number for the alert level.")
         if not low <= threshold <= high:
-            raise ValueError(f"The level must be between {low:g} and {high:g}.")
+            raise ValueError(f"The level must be between {_nep_number(low)} and {_nep_number(high)}.")
         threshold = round(threshold, 2)
     category = (category or "").strip() or None
     if kind != "announcement":

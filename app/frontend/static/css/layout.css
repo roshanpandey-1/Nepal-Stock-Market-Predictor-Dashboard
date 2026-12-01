@@ -207,6 +207,14 @@
   .session-status:hover { background: transparent; }
 }
 
+/* --- Very narrow phones (320-374px): the session line can't hold the refresh time
+       and the index quote side by side, so it drops "refreshed hh:mm" (QA BUG-12) --- */
+@media (max-width: 374.98px) {
+  .session-status { white-space: normal; }
+  .nav-index-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nav-index-quote { flex-shrink: 0; }
+}
+
 /* --- Phones: no rail; session line gets its own row; bottom bar ------------------ */
 @media (max-width: 640px) {
   .app-shell { background: none; }

@@ -301,11 +301,14 @@
       {% endfor %}</tbody>
     </table>
     </div>
+    <p class="models-legend text-dim"><strong>No edge</strong>: says Hold almost every day, so its Hold tells you nothing.
+      <strong>Unproven</strong>: calls Buy and Sell, but is less than 2 points more accurate than always guessing Hold.
+      <strong>Some edge</strong>: at least 2 points more accurate on that window.</p>
     {% else %}
     {{ ui.empty_state("Model test results are not available yet.") }}
     {% endif %}
     <div class="limitation-note">
-      <strong>Treat every signal as an experiment.</strong> No sector model beats always guessing "Hold" on recent data,
+      <strong>Treat every signal as an experiment.</strong> {% if sector_models and sector_models|selectattr("level", "equalto", "tested")|list %}Only {{ sector_models|selectattr("level", "equalto", "tested")|list|length }} of {{ sector_models|length }} sector models clearly beat{% else %}No sector model clearly beats{% endif %} always guessing "Hold" on recent data,
       and in out-of-sample tests the signals did not make money after NEPSE trading costs. This site is for learning, not financial advice.
     </div>
   </section>

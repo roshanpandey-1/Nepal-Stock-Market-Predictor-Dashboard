@@ -94,7 +94,10 @@
 </div>
 
 <h2 class="sig-h2">Single-stock demonstration</h2>
-<p class="sig-explain">The chart and table below apply each sector's model to <em>one</em> stock over the last 3 months and compare
+{# The windows differ by sector (QA BUG-32): each starts where that sector's training data ends. #}
+{% set _days = rows|map(attribute="holdout_days")|select|map("int")|list %}
+{% set window_text = ("its own test window (" ~ (_days|min) ~ " to " ~ (_days|max) ~ " trading sessions, never seen in training)") if _days and _days|min != _days|max else "the last 3 months" %}
+<p class="sig-explain">The chart and table below apply each sector's model to <em>one</em> stock over {{ window_text }} and compare
 it with holding that stock. One stock over one short window proves very little; treat it as an illustration, not as evidence.
 The tests above are the evidence.</p>
 {% else %}
@@ -105,7 +108,7 @@ from the same date, with 100,000 in simulated capital.</p>
 {% endif %}
 
 <div class="card-panel">
-  <div class="card-head"><div class="card-title-row"><h2>Model rule vs holding the stock, last 3 months</h2><span class="basis-chip basis-model" title="Each sector model applied to one stock">Model</span></div></div>
+  <div class="card-head"><div class="card-title-row"><h2>Model rule vs holding the stock, on each sector's test window</h2><span class="basis-chip basis-model" title="Each sector model applied to one stock">Model</span></div></div>
   <div class="chart-box backtest-box"><canvas id="backtest-chart" role="img" aria-label="Return of each sector model's rule and of buying and holding the same stock"></canvas></div>
 </div>
 
@@ -114,7 +117,7 @@ from the same date, with 100,000 in simulated capital.</p>
   <table class="data-table">
     <thead>
       <tr>
-        <th>Sector</th><th>Model</th><th>Stock</th><th>Tested from</th>
+        <th>Sector</th><th>Model</th><th>Stock</th><th>Tested from</th><th class="num">Sessions</th>
         <th class="num">Model rule</th><th class="num">Buy and hold</th><th class="num">Sharpe</th><th class="num">Largest fall</th>
         <th class="num">Win rate</th><th class="num">Trades</th>
       </tr>
@@ -126,6 +129,7 @@ from the same date, with 100,000 in simulated capital.</p>
         <td>{{ r.model_type }}</td>
         <td>{{ r.ticker }}</td>
         <td>{{ r.holdout_start }}</td>
+        <td class="num">{{ r.holdout_days }}</td>
         <td class="num">{{ ui.change(r.ml_return_pct) }}</td>
         <td class="num">{{ ui.change(r.bnh_return_pct) }}</td>
         <td class="num">{{ r.sharpe_ratio }}</td>

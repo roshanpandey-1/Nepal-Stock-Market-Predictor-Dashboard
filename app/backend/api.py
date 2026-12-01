@@ -164,6 +164,26 @@ def _precomputed_signal(ticker):
     }
 
 
+@api.route("/signals")
+def signals_batch():
+    """Signals for several stocks in one request: /api/signals?t=NABIL,NICA (up to 100).
+    The portfolio and watchlist used to send one request per holding (QA BUG-11)."""
+    import re
+    from flask import request
+    wanted = [t.strip().upper() for t in (request.args.get("t") or "").split(",") if t.strip()]
+    out = {}
+    for t in list(dict.fromkeys(wanted))[:100]:
+        if not re.fullmatch(r"[A-Z0-9]{1,15}", t):
+            continue
+        try:
+            resp = signal(t)
+            resp = resp[0] if isinstance(resp, tuple) else resp
+            out[t] = resp.get_json()
+        except Exception:  # one bad row never fails the whole list
+            out[t] = {"ticker": t, "signal": None}
+    return jsonify({"signals": out})
+
+
 @api.route("/signal/<ticker>")
 def signal(ticker):
     ticker = ticker.upper()

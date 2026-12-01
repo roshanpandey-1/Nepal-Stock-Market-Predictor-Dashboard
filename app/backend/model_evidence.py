@@ -113,7 +113,7 @@ def assess(ev):
                   f"so it scored {_pct(acc)} accuracy, the same as always guessing Hold ({_pct(base)}).")
     elif acc < base + EDGE_MARGIN:
         level, label = "unproven", "Unproven"
-        headline = "This model does not beat always guessing Hold."
+        headline = "This model isn't clearly more accurate than always guessing Hold."
         caveat = (f"It does call Buy and Sell, but over {window} it was right {_pct(acc)} of the time, "
                   f"against {_pct(base)} for always guessing Hold. Treat the signal as an experiment.")
     else:

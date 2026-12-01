@@ -623,8 +623,9 @@ function renderLiveMarket(data) {
     statusEl.textContent = "Market closed";
     statusEl.className = "live-badge off";
   } else {
-    statusEl.textContent = "Live";
-    statusEl.className = "live-badge on";
+    // NEPSE didn't say whether the market is open: never call that "Live"
+    statusEl.textContent = "Status unknown";
+    statusEl.className = "live-badge off";
   }
 
   const when = data.fetched_at ? _nptTime(Date.parse(data.fetched_at) / 1000) + " NPT" : "";
@@ -694,7 +695,7 @@ function _sessionText(data) {
   if (data.market_open === false) {
     return last ? `Closed · ${_nptDay(last)} · ${_npt24(last)} NPT` : "Closed";
   }
-  return fetched ? `Live · refreshed ${_npt24(fetched)} NPT` : "Live";
+  return fetched ? `Updated ${_npt24(fetched)} NPT` : "Market status unknown";
 }
 
 // Short dated label for a block's badge: "Live · 13:42", "Closed · 26 Nov", "Delayed · 13:41".
@@ -705,13 +706,14 @@ function _sessionStamp(data) {
   const last = hist.length ? hist[hist.length - 1].t : fetched;
   if (data.stale) return fetched ? `Delayed · ${_npt24(fetched)}` : "Delayed";
   if (data.market_open === false) return last ? `Closed · ${_nptDay(last)}` : "Closed";
-  return fetched ? `Live · ${_npt24(fetched)}` : "Live";
+  if (data.market_open === true) return fetched ? `Live · ${_npt24(fetched)}` : "Live";
+  return fetched ? `Updated · ${_npt24(fetched)}` : "Updated";
 }
 function _stampBadge(id, data) {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = _sessionStamp(data);
-  el.className = "src-badge " + (data.stale ? "stale" : data.market_open === false ? "" : "live");
+  el.className = "src-badge " + (data.stale ? "stale" : data.market_open === true ? "live" : "");
 }
 
 function _renderNavIndex(data) {
@@ -777,7 +779,7 @@ function _sourceLabel(data) {
   if (data.stale) return "delayed";
   if (data.market_open === true) return "live";
   if (data.market_open === false) return "market closed";
-  return "live";
+  return "latest from NEPSE";
 }
 
 function _moverRowHTML(m) {
@@ -834,10 +836,10 @@ function updateEodSectionsFromLive(data) {
     lBody.innerHTML = data.losers.slice(0, 10).map(m => _moverRowHTML(m, false)).join("");
   }
   _fitMovers();
-  if (srcEl && ((data.gainers || []).length || (data.losers || []).length)) {
-    _stampBadge("movers-source", data);
-    _stampBadge("losers-source", data);
-  }
+  // Each list's badge changes only when that list was replaced: a list NEPSE left out
+  // keeps the last session's rows and its own dated label (QA BUG-15)
+  if (srcEl && (data.gainers || []).length) _stampBadge("movers-source", data);
+  if ((data.losers || []).length) _stampBadge("losers-source", data);
 
   // Site-wide ticker strip, so it doesn't sit next to live tables showing
   // yesterday's numbers.
@@ -1102,6 +1104,16 @@ function _fmtInt(v) {
   return v == null ? "—" : Math.round(v).toLocaleString();
 }
 
+// Large rupee amounts the Nepali way: Rs 6.11 crore, Rs 45.20 lakh, Rs 1.20 arba
+function _fmtRsBig(v) {
+  if (v == null || isNaN(v)) return "—";
+  const n = Number(v);
+  if (Math.abs(n) >= 1e9) return `Rs ${(n / 1e9).toFixed(2)} arba`;
+  if (Math.abs(n) >= 1e7) return `Rs ${(n / 1e7).toFixed(2)} crore`;
+  if (Math.abs(n) >= 1e5) return `Rs ${(n / 1e5).toFixed(2)} lakh`;
+  return `Rs ${Math.round(n).toLocaleString("en-IN")}`;
+}
+
 function _setText(id, text) {
   const el = document.getElementById(id);
   if (el) el.textContent = text;
@@ -1113,6 +1125,10 @@ function renderLiveQuote(q) {
   if (!q || !q.available) return;
 
   _setText("q-ltp", _fmtRs(q.ltp));
+  // say which session the tiles now show, so they don't seem to contradict the chart (QA BUG-10)
+  _setText("day-asof", q.stale ? "Delayed figures from NEPSE"
+    : q.market_open === true ? "Today, live"
+    : q.market_open === false ? "Latest session, from NEPSE" : "Latest from NEPSE");
 
   const chgEl = document.getElementById("q-change");
   if (chgEl) chgEl.innerHTML = (q.change == null && q.change_pct == null) ? "" : _chgHTML(q.change_pct, q.change);
@@ -1122,7 +1138,7 @@ function renderLiveQuote(q) {
   _setText("q-low", _fmtRs(q.low));
   _setText("q-prev", _fmtRs(q.prev_close));
   _setText("q-volume", _fmtInt(q.volume));
-  _setText("q-turnover", _fmtInt(q.turnover));
+  _setText("q-turnover", _fmtRsBig(q.turnover));
 
   if (q.avg_price != null) {
     const wrap = document.getElementById("q-avg-wrap");
@@ -1132,15 +1148,16 @@ function renderLiveQuote(q) {
 
   const label = q.stale ? "Delayed"
     : q.market_open === false ? "Market closed"
-    : "Live";
+    : q.market_open === true ? "Live" : "Latest from NEPSE";
   const srcEl = document.getElementById("q-source");
   if (srcEl) {
     srcEl.textContent = label;
-    srcEl.className = "src-badge " + (q.stale ? "stale" : "live");
+    srcEl.className = "src-badge " + (q.stale ? "stale" : q.market_open === true ? "live" : "");
   }
   _setText("q-asof", q.market_open === false
     ? "Latest traded values from NEPSE (market closed)"
-    : "Live from NEPSE, refreshed about once a minute");
+    : q.market_open === true ? "Live from NEPSE, refreshed about once a minute"
+    : "Latest values from NEPSE; it didn't say whether the market is open");
 }
 
 async function loadLiveQuote(ticker) {
@@ -1612,14 +1629,25 @@ _registerThemeRedraw("forecast-chart", () => {
   if (_forecastDays) _renderForecastChart();
 });
 
+// One request for a stock's history, shared by the price chart (stock.js) and the
+// 30-day range chart below; the page used to fetch it twice (QA BUG-11).
+const _forecastRequests = {};
+function forecastJSON(ticker) {
+  if (!_forecastRequests[ticker]) {
+    _forecastRequests[ticker] = fetch(`/api/forecast/${encodeURIComponent(ticker)}`).then((r) => r.json());
+    _forecastRequests[ticker].catch(() => { delete _forecastRequests[ticker]; });
+  }
+  return _forecastRequests[ticker];
+}
+
 async function initForecast(ticker) {
   const panel = document.getElementById("forecast-panel");
   const chartEl = document.getElementById("forecast-chart");
   if (!panel || !chartEl) return;
 
   try {
-    const [histRes, fcRes] = await Promise.all([
-      fetch(`/api/forecast/${ticker}`),
+    const [hist, fcRes] = await Promise.all([
+      forecastJSON(ticker),
       fetch(`/api/price-forecast/${ticker}`),
     ]);
     const fc = await fcRes.json();
@@ -1627,7 +1655,6 @@ async function initForecast(ticker) {
       panel.style.display = "none";
       return;
     }
-    const hist = await histRes.json();
 
     // Last ~180 days of actual closes, same cutoff as the notebook, so the
     // chart reads as "recent history -> forecast" rather than the full

@@ -33,6 +33,9 @@ def create_app(test_config=None):
     # static_url_path stays "/static", so every URL on the site is unchanged.
     app = Flask(__name__, template_folder="frontend/templates",
                 static_folder="frontend/static", static_url_path="/static")
+    # "/stock/NABIL/" and "/stock/NABIL" are the same page (QA BUG-05). Set before any
+    # route is registered: rules take this default when they are added.
+    app.url_map.strict_slashes = False
 
     secret = os.environ.get("SECRET_KEY")
     if not secret:
@@ -77,11 +80,83 @@ def create_app(test_config=None):
         # plan from sleeping) and Render's own health check.
         return "ok", 200, {"Cache-Control": "no-store", "Content-Type": "text/plain"}
 
+    _site_files(app)
     _init_accounts(app)
     _log_slow_requests(app)
+    _security_headers(app, https=on_render)
     if on_render or os.environ.get("WARM_CACHE") == "1":
         _warm_market_table()
     return app
+
+
+# Content Security Policy, sent in report-only mode first: browsers log what it would block
+# without blocking it, so a missed source can't break a page. Switch the header name to
+# "Content-Security-Policy" once the browser console stays clean.
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self' https://accounts.google.com",
+])
+# Pages that show one person's data. Responses to signed-in visitors are also kept out of
+# caches, since every page shows the account name in the top bar.
+PRIVATE_PREFIXES = ("/api/me", "/portfolio", "/watchlist", "/alerts", "/profile",
+                    "/login", "/register", "/logout", "/forgot", "/reset", "/auth")
+
+
+ROBOTS_TXT = """User-agent: *
+Disallow: /api/
+Disallow: /portfolio
+Disallow: /watchlist
+Disallow: /alerts
+Disallow: /profile
+"""
+
+
+def _site_files(app):
+    """favicon, robots.txt and a styled 404 page (QA BUG-04, 06, 05)."""
+    from flask import jsonify, redirect, render_template, request, url_for
+
+    @app.route("/favicon.ico")
+    def favicon():
+        return redirect(url_for("static", filename="favicon.svg"), code=301)
+
+    @app.route("/robots.txt")
+    def robots():
+        return ROBOTS_TXT, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+    @app.errorhandler(404)
+    def not_found(_exc):
+        if request.path.startswith("/api/"):
+            return jsonify({"ok": False, "error": "Not found."}), 404
+        return render_template("404.html"), 404
+
+
+def _security_headers(app, https=False):
+    """Security headers on every response (QA BUG-01) and no caching of private data (BUG-18)."""
+    from flask import request, session
+
+    @app.after_request
+    def _add_headers(response):
+        h = response.headers
+        h.setdefault("X-Content-Type-Options", "nosniff")
+        h.setdefault("X-Frame-Options", "DENY")
+        h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        h.setdefault("Content-Security-Policy-Report-Only", CSP)
+        if https:
+            h.setdefault("Strict-Transport-Security", "max-age=31536000")
+        if not request.path.startswith("/static/") and (
+                request.path.startswith(PRIVATE_PREFIXES) or session.get("uid")):
+            h["Cache-Control"] = "no-store, private"
+            h["Pragma"] = "no-cache"
+        return response
 
 
 SLOW_REQUEST_SECONDS = float(os.environ.get("SLOW_REQUEST_SECONDS", "3"))

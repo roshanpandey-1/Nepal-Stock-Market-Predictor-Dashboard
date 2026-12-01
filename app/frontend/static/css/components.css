@@ -76,6 +76,10 @@ table.data-table thead th:last-child { border-top-right-radius: var(--r-control)
 table.data-table tbody tr:hover { background: var(--c-hover); }
 table.data-table tbody tr:last-child td { border-bottom: none; }
 table.data-table td a { font-weight: 600; }
+/* phones: a 24px-tall tap area for links in tables without making the rows taller (QA BUG-13) */
+@media (max-width: 640px) {
+  table.data-table td a { display: inline-block; min-height: 24px; padding: 4px 2px; margin: -4px -2px; }
+}
 table.data-table .num, table.data-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.data-table tfoot td { border-top: 1px solid var(--c-hairline-strong); border-bottom: none; font-weight: 600; }
 .table-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }

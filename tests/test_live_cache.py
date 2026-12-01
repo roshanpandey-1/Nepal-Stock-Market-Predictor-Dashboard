@@ -54,3 +54,34 @@ def test_very_old_data_is_marked_stale_while_refreshing(fake_fetch, monkeypatch)
     L._cache["ts"] -= 10 * L.CACHE_TTL_SECONDS
     assert L.get_live_snapshot()["stale"] is True
     time.sleep(0.2)
+
+
+# --- After hours NEPSE can answer with only part of its data (QA BUG-15) ---------------
+FULL_CLOSED = {"available": True, "reason": None, "market_open": False, "index": {"value": 2622.0},
+               "breadth": {"advancing": 1}, "losers": [{"ticker": "NICEF"}], "n": "full"}
+FULL_OPEN = dict(FULL_CLOSED, market_open=True)
+PARTIAL = {"available": True, "reason": None, "market_open": None, "index": None, "breadth": None,
+           "losers": [], "gainers": [{"ticker": "CREST"}], "n": "partial"}
+
+
+@pytest.mark.parametrize("cached, stale", [(FULL_CLOSED, False), (FULL_OPEN, True)])
+def test_partial_answer_never_replaces_a_complete_snapshot(monkeypatch, cached, stale):
+    monkeypatch.setattr(L, "_cache", {"data": dict(cached, stale=False), "ts": time.time()})
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: dict(PARTIAL))
+    out = L.get_live_snapshot(force=True)
+    assert out["n"] == "full" and out["losers"] == [{"ticker": "NICEF"}]
+    assert bool(out.get("stale")) is stale
+    assert L._cache["data"]["n"] == "full"
+
+
+def test_partial_answer_is_used_when_nothing_complete_is_cached(monkeypatch):
+    monkeypatch.setattr(L, "_cache", {"data": None, "ts": 0.0})
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: dict(PARTIAL))
+    assert L.get_live_snapshot()["n"] == "partial"
+
+
+def test_complete_answer_replaces_the_cache(monkeypatch):
+    monkeypatch.setattr(L, "_cache", {"data": dict(FULL_CLOSED), "ts": 0.0})
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: dict(FULL_OPEN, n="new"))
+    assert L.get_live_snapshot(force=True)["n"] == "new"
+

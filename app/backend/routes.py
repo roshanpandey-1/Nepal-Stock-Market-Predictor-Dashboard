@@ -198,13 +198,17 @@ def market_report(date=None):
     return render_template("market_report.html", report=report, dates=_report_dates()[:30])
 
 
+# Every collected item (about 1,000) is pageable, 25 per page; was the newest 300 (QA BUG-33).
+NEWS_PAGE_LIMIT = 5000
+
+
 @main.route("/news")
 def news_page():
     from ml.analysis import external
     a = request.args
     kind = a.get("kind") if a.get("kind") in ("announcement", "news") else None
     data = external.announcements(DATA_DIR, kind=kind, category=a.get("category") or None,
-                                  query=(a.get("q") or "").strip()[:100] or None, limit=300)
+                                  query=(a.get("q") or "").strip()[:100] or None, limit=NEWS_PAGE_LIMIT)
     return render_template("news.html", data=data, categories=external.categories(DATA_DIR),
                            kind=kind, category=a.get("category") or "", q=a.get("q") or "")
 

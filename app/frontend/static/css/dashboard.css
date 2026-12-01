@@ -27,6 +27,12 @@
 }
 .dash-quick-link:hover { border-color: var(--c-calc); color: var(--c-calc); }
 .dash-ridge { position: absolute; right: -10px; bottom: -8px; width: min(44%, 560px); height: 170px; pointer-events: none; }
+/* tablets: the heading text runs wider than the free space beside the ridge, so the
+   ridge moves down under the buttons' line and fades (QA BUG-12) */
+@media (min-width: 641px) and (max-width: 1099.98px) {
+  .dash-hello .dash-hello-text { max-width: 60%; }
+  .dash-hello .dash-ridge { width: 38%; height: 120px; opacity: 0.8; }
+}
 .dash-ridge path { fill: none; stroke: var(--c-calc); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .dash-ridge .r0 { opacity: 0.16; }
 .dash-ridge .r1 { opacity: 0.24; }
@@ -260,6 +266,8 @@
 .dash-news { flex: 1 1 auto; }
 /* Sector models: the limitations note stays at the bottom of the card */
 .dash-grid--half > .card-panel > .limitation-note:last-child { margin-top: auto; }
+.models-legend { margin: 0 0 var(--sp-3); font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.models-legend strong { color: var(--c-ink); font-weight: 600; }
 .dash-grid--half > .card-panel > .table-scroll { margin-bottom: var(--sp-4); flex: 1 1 auto; display: flex; }
 /* when the card is taller than its table, the rows share the extra height evenly */
 .dash-grid--half > .card-panel > .table-scroll > .models-table { height: 100%; }

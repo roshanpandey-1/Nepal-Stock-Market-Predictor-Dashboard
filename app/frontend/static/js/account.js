@@ -22,6 +22,42 @@ async function acctApi(path, { method = "GET", body } = {}) {
   return data;
 }
 
+// The site's own confirmation dialog, in place of the browser's confirm() box (QA BUG-24).
+// Resolves true when the action is confirmed; Esc, Cancel and the close button resolve false.
+function confirmAction({ title, body = "", confirmLabel = "Delete" }) {
+  let el = document.getElementById("confirm-modal");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "modal fade"; el.id = "confirm-modal"; el.tabIndex = -1;
+    el.setAttribute("aria-labelledby", "confirm-modal-title");
+    el.setAttribute("aria-describedby", "confirm-modal-body");
+    el.innerHTML = `<div class="modal-dialog modal-dialog-centered"><div class="modal-content breadth-modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="confirm-modal-title"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button></div>
+      <div class="modal-body"><p class="mb-0" id="confirm-modal-body"></p></div>
+      <div class="modal-footer"><button type="button" class="btn-ghost-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn-danger-nepse" id="confirm-modal-ok"></button></div></div></div>`;
+    document.body.appendChild(el);
+  }
+  el.querySelector("#confirm-modal-title").textContent = title;
+  el.querySelector("#confirm-modal-body").textContent = body;
+  const ok = el.querySelector("#confirm-modal-ok");
+  ok.textContent = confirmLabel;
+  const opener = document.activeElement;
+  return new Promise((resolve) => {
+    let result = false;
+    const onOk = () => { result = true; bootstrap.Modal.getOrCreateInstance(el).hide(); };
+    ok.addEventListener("click", onOk, { once: true });
+    el.addEventListener("shown.bs.modal", () => ok.focus(), { once: true });
+    el.addEventListener("hidden.bs.modal", () => {
+      ok.removeEventListener("click", onOk);
+      if (opener && document.contains(opener)) opener.focus();
+      resolve(result);
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(el).show();
+  });
+}
+
 const _esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Nepali-style digit grouping (12,34,567.00), the way Meroshare / TMS show it.
 const _rs = (v, d = 2) => v == null || isNaN(v) ? "—"
@@ -39,15 +75,25 @@ async function _loadSignal(ticker) {
   }
   return _signalCache[ticker];
 }
+// One request for every symbol on the page that isn't cached yet (QA BUG-11)
+function _prefetchSignals(tickers) {
+  const missing = [...new Set(tickers)].filter((t) => !(t in _signalCache));
+  if (!missing.length) return;
+  const batch = fetch(`/api/signals?t=${missing.map(encodeURIComponent).join(",")}`)
+    .then((r) => r.json()).then((d) => d.signals || {}).catch(() => ({}));
+  missing.forEach((t) => { _signalCache[t] = batch.then((all) => all[t] || { signal: null }); });
+}
 async function _fillSignals(root) {
   const cells = root.querySelectorAll("[data-signal-for]");
+  _prefetchSignals([...cells].map((el) => el.dataset.signalFor));
   await Promise.all([...cells].map(async (el) => {
     const d = await _loadSignal(el.dataset.signalFor);
     if (!d || !d.signal) { el.innerHTML = `<span class="text-dim">—</span>`; return; }
     const rel = d.reliability || null;
     const tip = rel ? _esc(`${rel.label}: ${rel.headline} ${rel.caveat}`) : d.confidence != null ? `Confidence ${(d.confidence * 100).toFixed(0)}%` : "";
-    // A model that says Hold almost every day gives no information, so show "No signal", not a Hold badge.
-    if (rel && rel.level === "no_edge") { el.innerHTML = `<span class="text-dim rel-none" title="${tip}">No signal</span>`; return; }
+    // A model with no edge gives no information, so it gets muted text, not a coloured badge;
+    // worded as on the stock page, "Hold · No edge" (QA BUG-31).
+    if (rel && rel.level === "no_edge") { el.innerHTML = `<span class="text-dim rel-none" title="${tip}">${_esc(d.signal)} · No edge</span>`; return; }
     const cls = { Buy: "badge-buy", Sell: "badge-sell", Hold: "badge-hold" }[d.signal] || "badge-hold";
     const flag = rel && rel.level !== "tested" ? ` <span class="rel-q" title="${tip}">?</span>` : "";
     el.innerHTML = `<span class="badge-pill sm ${cls}" title="${tip}">${_esc(d.signal)}</span>${flag}`;
@@ -151,6 +197,7 @@ async function initWatchlistPage() {
     const b = e.target.closest("[data-remove]");
     if (!b) return;
     b.disabled = true;
+    msg.textContent = ""; msg.className = "form-msg";   // an old error shouldn't outlive the next action (QA BUG-28)
     try {
       await acctApi(`/api/me/watchlist/${encodeURIComponent(b.dataset.remove)}`, { method: "DELETE" });
       await load();
@@ -164,9 +211,10 @@ async function initWatchlistPage() {
     if (!ticker) return;
     msg.textContent = ""; msg.className = "form-msg";
     try {
-      await acctApi("/api/me/watchlist", { method: "POST", body: { ticker } });
+      const res = await acctApi("/api/me/watchlist", { method: "POST", body: { ticker } });
       input.value = "";
-      msg.textContent = `${ticker} added.`; msg.className = "form-msg ok";
+      msg.textContent = res && res.already ? `${ticker} is already on your watchlist.` : `${ticker} added.`;
+      msg.className = "form-msg ok";
       await load();
     } catch (err) { msg.textContent = err.message; msg.className = "form-msg error"; }
   });
@@ -235,7 +283,7 @@ function _renderPortfolio(d) {
         <td class="num ${_signCls(r.day_pl)}" data-label="Today">${_signed(r.day_pl)}</td>
         <td data-label="Signal" data-signal-for="${_esc(r.ticker)}"><span class="text-dim">…</span></td>
         <td class="num text-nowrap stack-actions">
-          <button class="btn-link-sm" data-edit="${_esc(r.ticker)}" data-qty="${r.quantity}" data-cost="${r.avg_cost == null ? "" : r.avg_cost}">Edit</button>
+          <button class="btn-link-sm" data-edit="${_esc(r.ticker)}" data-qty="${r.quantity}" data-cost="${r.avg_cost == null ? "" : r.avg_cost}" aria-label="Edit ${_esc(r.ticker)}">Edit</button>
           <button class="btn-x" data-del="${_esc(r.ticker)}" title="Remove ${_esc(r.ticker)}" aria-label="Remove ${_esc(r.ticker)}">✕</button>
         </td>
       </tr>`).join("")}</tbody>
@@ -298,7 +346,13 @@ async function initPortfolioPage() {
     form.ticker.value = prefill.ticker || "";
     form.quantity.value = prefill.quantity || "";
     form.avg_cost.value = prefill.avg_cost || "";
-    document.getElementById("tx-modal-title").textContent = prefill.quantity ? `Edit ${prefill.ticker}` : "Add holding";
+    const editing = Boolean(prefill.quantity);
+    document.getElementById("tx-modal-title").textContent = editing ? `Edit ${prefill.ticker}` : "Add holding";
+    // Editing changes the quantity and price of this holding only. Changing the symbol here used
+    // to add a second holding and keep the first (QA BUG-16); to switch stocks, delete and add.
+    form.ticker.readOnly = editing;
+    form.ticker.setAttribute("aria-readonly", editing ? "true" : "false");
+    form.ticker.title = editing ? "To change the stock, delete this holding and add the new one" : "";
     // focus once Bootstrap has finished showing the dialog (it moves focus itself on "shown")
     modalEl.addEventListener("shown.bs.modal", () => (prefill.ticker ? form.quantity : form.ticker).focus(), { once: true });
     modal().show();
@@ -332,7 +386,8 @@ async function initPortfolioPage() {
     const ed = e.target.closest("[data-edit]");
     if (ed) { openModal({ ticker: ed.dataset.edit, quantity: ed.dataset.qty, avg_cost: ed.dataset.cost }); return; }
     const b = e.target.closest("[data-del]");
-    if (!b || !confirm(`Remove ${b.dataset.del} from your portfolio?`)) return;
+    if (!b || !(await confirmAction({ title: `Remove ${b.dataset.del}?`, confirmLabel: "Remove holding",
+      body: `${b.dataset.del} and its quantity and buy price will be removed from your portfolio.` }))) return;
     b.disabled = true;
     try {
       await acctApi(`/api/me/holdings/${encodeURIComponent(b.dataset.del)}`, { method: "DELETE" });
@@ -661,17 +716,9 @@ function _initPortfolioTabs() {
   function init() {
     document.querySelectorAll('input[type=password]').forEach(addToggle);
     document.querySelectorAll('form').forEach(wireConfirm);
-    document.querySelectorAll('.suggest-chip').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var email = document.querySelector('input[name=email]');
-        if (!email) return;
-        email.value = b.getAttribute('data-email');
-        email.classList.remove('invalid');
-        var err = email.parentNode.querySelector('.field-error');
-        if (err) err.remove();
-        email.focus();
-      });
-    });
+    // after a form comes back with errors, start on the first field to fix (QA BUG-26)
+    var firstBad = document.querySelector('form [aria-invalid="true"]');
+    if (firstBad) firstBad.focus();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

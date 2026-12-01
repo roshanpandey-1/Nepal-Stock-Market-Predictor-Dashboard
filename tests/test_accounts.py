@@ -97,7 +97,7 @@ def test_wrong_password_and_duplicate_email_are_rejected(client):
     r = client.post("/login", data={"email": "a@gmail.com", "password": "nope-nope", "csrf_token": _token(client)})
     assert r.status_code == 200 and b"Wrong email or password" in r.data
     r = _signup(client)
-    assert r.status_code == 200 and b"already registered" in r.data
+    assert r.status_code == 200 and b"t create an account with this email" in r.data
 
 
 def test_short_password_rejected(client):
@@ -219,16 +219,22 @@ def test_mismatched_confirm_is_flagged_on_the_field(client):
     assert r.status_code == 200 and b"Passwords don&#39;t match" in r.data and b'class="invalid"' in r.data
 
 
-def test_taken_email_is_flagged_with_free_suggestions(client):
+def test_taken_email_gets_a_neutral_reply_without_suggestions(client):
     _signup(client, "taken@gmail.com")
     client.post("/logout", data={"csrf_token": _token(client)})
     r = client.post("/register", data={"email": "TAKEN@gmail.com", "password": "Correct-horse1",
                                        "confirm": "Correct-horse1", "csrf_token": _token(client)})
     html = r.data.decode()
-    assert r.status_code == 200 and "already registered" in html
-    import re as _re
-    chips = _re.findall(r'data-email="([^"]+)"', html)
-    assert 1 <= len(chips) <= 3 and all(c.endswith("@gmail.com") and c != "taken@gmail.com" for c in chips)
+    assert r.status_code == 200 and "couldn&#39;t create an account" in html
+    assert "already registered" not in html and "data-email=" not in html
+
+
+def test_taken_email_is_not_revealed_before_the_rest_of_the_form_is_valid(client):
+    _signup(client, "taken2@gmail.com")
+    client.post("/logout", data={"csrf_token": _token(client)})
+    r = client.post("/register", data={"email": "taken2@gmail.com", "password": "",
+                                       "confirm": "", "csrf_token": _token(client)})
+    assert "create an account" not in r.data.decode()
 
 
 def test_google_button_is_always_visible(client):

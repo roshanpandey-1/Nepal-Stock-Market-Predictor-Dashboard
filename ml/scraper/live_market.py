@@ -795,6 +795,11 @@ def fetch_live_snapshot():
 _refresh_lock = threading.Lock()   # only one NEPSE refresh at a time
 
 
+def _is_complete(snapshot):
+    """A snapshot with the index and breadth: what a normal NEPSE answer contains."""
+    return bool(snapshot and snapshot.get("available") and snapshot.get("index") and snapshot.get("breadth"))
+
+
 def _refresh(force=False):
     """Fetch a new snapshot and store it. Caller must hold _refresh_lock."""
     cached = _cache["data"]
@@ -804,6 +809,19 @@ def _refresh(force=False):
         stale["stale"] = True
         stale["reason"] = fresh["reason"]
         return stale
+    # After hours NEPSE sometimes answers with only part of its data (seen 2026-12-01
+    # from about 17:45 NPT: gainers, but no index, breadth, losers or market status).
+    # Accepting that wiped the day's complete closing snapshot. Keep the last complete
+    # snapshot instead: a closing snapshot's figures are final, so it stays as it is;
+    # anything else is shown as delayed.
+    if fresh["available"] and not _is_complete(fresh) and _is_complete(cached):
+        if cached.get("market_open") is False and fresh.get("market_open") is not True:
+            _cache["ts"] = time.time()
+            return cached
+        kept = dict(cached)
+        kept["stale"] = True
+        kept["reason"] = "NEPSE sent only part of its data; showing the last complete update"
+        return kept
     fresh["stale"] = False
     _cache["data"] = fresh
     _cache["ts"] = time.time()

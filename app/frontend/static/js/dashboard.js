@@ -119,8 +119,8 @@
         return;
       }
       const t = d.totals || {};
-      const base = t.value_lcp;
-      const pct = base ? (t.day_pl / base) * 100 : null;
+      // the server's figure, so the dashboard and the portfolio page agree (QA BUG-08)
+      const pct = t.day_pct;
       body.innerHTML = `<div class="ys-head">Portfolio value at last traded price</div>
         <div class="pf-value">${money(t.value_ltp)}</div>
         <div class="pf-day">${typeof _chgHTML === "function" ? _chgHTML(pct, t.day_pl) : ""} <span class="text-dim">today</span></div>
