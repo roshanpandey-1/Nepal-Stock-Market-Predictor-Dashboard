@@ -50,16 +50,14 @@
 /* --- Chart --------------------------------------------------------------------- */
 .stock-chart-head { flex-wrap: wrap; }
 .stock-chart-controls { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.chart-legend {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-3); min-height: 22px; margin-bottom: var(--sp-2);
-  font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-ink-muted); font-variant-numeric: tabular-nums;
-}
-.chart-legend b { color: var(--c-ink); font-weight: 600; }
 .stock-chart { height: 380px; position: relative; }
 .stock-chart-panel .panel-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* --- Day figures and signal ----------------------------------------------------- */
-.day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+/* Latest session: every visible tile on one row on wide screens (no lone tile
+   on a second row), three per row on tablets, two on phones. */
+.day-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 1280px) { .day-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .day-grid > div[id="q-avg-wrap"] > .stat-tile { height: 100%; }
 .signal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-4); align-items: start; }
 .signal-conf { font-size: var(--fs-label); line-height: 19px; }

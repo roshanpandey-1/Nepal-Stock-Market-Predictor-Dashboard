@@ -790,6 +790,35 @@ function _moverRowHTML(m) {
   </tr>`;
 }
 
+// Top gainers / losers show up to 10 rows, but never make their row taller than the sector
+// card beside them: on wide screens where the three cards share a row, the last rows are
+// hidden until each card fits the sector card's own height (at least 5 rows always show).
+function _naturalHeight(el) {
+  const r = el.getBoundingClientRect();
+  let bottom = r.top;
+  for (const k of el.children) if (k.offsetParent !== null) bottom = Math.max(bottom, k.getBoundingClientRect().bottom);
+  return bottom - r.top + parseFloat(getComputedStyle(el).paddingBottom || 0);
+}
+function _fitMovers() {
+  const grid = document.getElementById("movers-grid");
+  const sec = document.getElementById("subindex-panel");
+  if (!grid) return;
+  const cards = Array.from(grid.querySelectorAll(".movers-card"));
+  cards.forEach((c) => c.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = false; }));
+  const threeAcross = getComputedStyle(grid).gridTemplateColumns.split(" ").length >= 3;
+  if (!threeAcross || !sec || sec.style.display === "none") return;
+  const target = _naturalHeight(sec);
+  cards.forEach((c) => {
+    const rows = Array.from(c.querySelectorAll("tbody tr"));
+    for (let i = rows.length - 1; i >= 5 && _naturalHeight(c) > target + 1; i--) rows[i].hidden = true;
+  });
+}
+(function () {
+  let t = null;
+  window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(_fitMovers, 150); });
+  try { document.fonts.ready.then(_fitMovers); } catch (e) { /* older browsers */ }
+})();
+
 function updateEodSectionsFromLive(data) {
   if (!data || !data.available) return;
   const label = _sourceLabel(data);
@@ -799,11 +828,12 @@ function updateEodSectionsFromLive(data) {
   const srcEl = document.getElementById("movers-source");
 
   if (gBody && data.gainers && data.gainers.length) {
-    gBody.innerHTML = data.gainers.slice(0, 5).map(m => _moverRowHTML(m, true)).join("");
+    gBody.innerHTML = data.gainers.slice(0, 10).map(m => _moverRowHTML(m, true)).join("");
   }
   if (lBody && data.losers && data.losers.length) {
-    lBody.innerHTML = data.losers.slice(0, 5).map(m => _moverRowHTML(m, false)).join("");
+    lBody.innerHTML = data.losers.slice(0, 10).map(m => _moverRowHTML(m, false)).join("");
   }
+  _fitMovers();
   if (srcEl && ((data.gainers || []).length || (data.losers || []).length)) {
     _stampBadge("movers-source", data);
     _stampBadge("losers-source", data);
@@ -856,7 +886,6 @@ function initLiveMarket() {
 // points (~one every 30s through the session), so this is a real intraday
 // curve rather than a line joining daily closes.
 
-let _liveIndexChart = null;
 
 // NEPSE trades in Nepal Time. The server may run in another region and the
 // viewer may be anywhere, so timestamps are always formatted as NPT rather
@@ -886,56 +915,7 @@ function _trimTrailingFlat(series) {
   return series.slice(0, cutoff + 1);
 }
 
-// Draws a dashed line at the previous close and a value tag for the latest
-// point on the right axis -- the two reference marks ShareHub's 1D chart has.
-const _liveRefPlugin = {
-  id: "liveRef",
-  afterDatasetsDraw(chart, _args, opts) {
-    const { ctx, chartArea, scales: { y } } = chart;
-    if (!y) return;
-    const font = "600 11px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-    const tag = (value, bg, fg, dash) => {
-      if (!Number.isFinite(value)) return;
-      const py = y.getPixelForValue(value);
-      if (py < chartArea.top - 1 || py > chartArea.bottom + 1) return;
-      ctx.save();
-      ctx.setLineDash(dash);
-      ctx.strokeStyle = bg;
-      ctx.globalAlpha = 0.85;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(chartArea.left, py);
-      ctx.lineTo(chartArea.right, py);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.setLineDash([]);
-      ctx.font = font;
-      const label = value.toFixed(2);
-      const w = ctx.measureText(label).width + 12;
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(chartArea.right + 2, py - 9, w, 18, 3) : ctx.rect(chartArea.right + 2, py - 9, w, 18);
-      ctx.fill();
-      ctx.fillStyle = fg;
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, chartArea.right + 8, py);
-      ctx.restore();
-    };
-    tag(opts.prevClose, CHART_COLORS.text, CHART_COLORS.bg || "#111", [2, 3]);   // previous close: dotted grey
-    const data = chart.data.datasets[0].data;
-    tag(_pointY(data[data.length - 1]), opts.lineColor, "#fff", [5, 4]);                 // latest value: dashed, like ShareHub
-  },
-};
 
-function _liveGradient(chart, rgb) {
-  const { ctx, chartArea } = chart;
-  if (!chartArea) return `rgba(${rgb},0.15)`;
-  const g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-  g.addColorStop(0, `rgba(${rgb},0.38)`);
-  g.addColorStop(0.65, `rgba(${rgb},0.10)`);
-  g.addColorStop(1, `rgba(${rgb},0.0)`);
-  return g;
-}
 
 // NEPSE's regular session runs 11:00-15:00 Nepal Time (UTC+5:45). The x-axis
 // always spans that whole window, so mid-session the curve stops at "now"
@@ -948,132 +928,165 @@ function _sessionWindow(unixSeconds) {
   return { open: nptMidnight + SESSION_OPEN_H * 3600, close: nptMidnight + SESSION_CLOSE_H * 3600 };
 }
 
-function _nptHourLabel(unixSeconds) {
-  const h = Math.round(((unixSeconds + NPT_OFFSET_S) % 86400) / 3600) % 24;
-  return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+
+// Drawn with TradingView Lightweight Charts, like the stock page. Line shows every
+// intraday point; Candles groups them into 5-minute open/high/low/close bars, worked
+// out here from the same points (NEPSE publishes no intraday candles for the index).
+const INDEX_CANDLE_S = 300;
+const _idx = { chart: null, line: null, area: null, candle: null, prevLine: null, mode: "line",
+               raw: null, info: null, series: [], candles: [], down: false, wired: false };
+
+function _indexCandles(series) {
+  const out = [];
+  for (const p of series) {
+    const b = Math.floor(p.t / INDEX_CANDLE_S) * INDEX_CANDLE_S;
+    const last = out[out.length - 1];
+    if (last && last.b === b) {
+      last.high = Math.max(last.high, p.v); last.low = Math.min(last.low, p.v); last.close = p.v;
+    } else out.push({ b, open: p.v, high: p.v, low: p.v, close: p.v });
+  }
+  return out;
+}
+
+// Lightweight Charts shows times in UTC, so shift by Nepal's +5:45 to read as NPT.
+const _npt = (t) => t + NPT_OFFSET_S;
+
+function _indexLegend(i) {
+  const el = document.getElementById("index-legend");
+  if (!el) return;
+  const prev = _idx.info && _idx.info.value != null && _idx.info.change != null ? _idx.info.value - _idx.info.change : null;
+  const chg = (v) => prev ? _chgHTML(((v - prev) / prev) * 100, v - prev) : "";
+  if (_idx.mode === "candle" && _idx.candles.length) {
+    const c = _idx.candles[i == null ? _idx.candles.length - 1 : i];
+    el.innerHTML = `<b>${_npt24(c.b)}–${_npt24(c.b + INDEX_CANDLE_S)} NPT</b>
+      <span>O <b>${_px(c.open)}</b></span><span>H <b>${_px(c.high)}</b></span>
+      <span>L <b>${_px(c.low)}</b></span><span>C <b>${_px(c.close)}</b></span>${chg(c.close)}`;
+  } else if (_idx.series.length) {
+    const p = _idx.series[i == null ? _idx.series.length - 1 : i];
+    el.innerHTML = `<b>${_npt24(p.t)} NPT</b><span>NEPSE <b>${_px(p.v)}</b></span>${chg(p.v)}`;
+  }
+}
+
+function _indexMode(mode) {
+  _idx.mode = mode;
+  document.querySelectorAll("#index-mode button").forEach((b) => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  if (_idx.area) _idx.area.applyOptions({ visible: mode === "line" });
+  if (_idx.candle) _idx.candle.applyOptions({ visible: mode === "candle" });
+  if (_idx.chart && _idx.series.length) _fillIndexChart(); else _indexLegend(null);
+}
+
+function _buildIndexChart() {
+  const el = document.getElementById("index-chart");
+  const LWC = window.LightweightCharts;
+  if (!el || !LWC) return false;
+  if (_idx.chart) { _idx.chart.remove(); _idx.chart = null; }
+  const c = CHART_COLORS;
+  const css = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+  const up = css("--c-up", c.green), down = css("--c-down", c.red), panel = css("--c-panel", c.bg);
+  const lineColor = _idx.down ? down : up;
+  _idx.chart = LWC.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: "solid", color: panel }, textColor: c.text, fontSize: 12,
+              fontFamily: "'IBM Plex Sans', system-ui, sans-serif", attributionLogo: true },
+    grid: { vertLines: { visible: false }, horzLines: { color: c.grid } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.08 } },
+    timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+    crosshair: { mode: LWC.CrosshairMode.Normal },
+    localization: { priceFormatter: (p) => p.toFixed(2) },
+    handleScale: false, handleScroll: false,
+  });
+  _idx.area = _idx.chart.addSeries(LWC.AreaSeries, {
+    lineColor, lineWidth: 2, topColor: _hexToRgba(lineColor, 0.28), bottomColor: _hexToRgba(lineColor, 0.02),
+    priceLineVisible: true, priceLineStyle: LWC.LineStyle.Dashed, visible: _idx.mode === "line",
+  });
+  _idx.candle = _idx.chart.addSeries(LWC.CandlestickSeries, {
+    upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false,
+    priceLineVisible: true, priceLineStyle: LWC.LineStyle.Dashed, visible: _idx.mode === "candle",
+  });
+  _idx.chart.subscribeCrosshairMove((p) => {
+    if (!p || p.time == null) { _indexLegend(null); return; }
+    const t = p.time - NPT_OFFSET_S;
+    const list = _idx.mode === "candle" ? _idx.candles.map((x) => x.b) : _idx.series.map((x) => x.t);
+    const k = list.lastIndexOf(t);
+    _indexLegend(k >= 0 ? k : null);
+  });
+  return true;
+}
+
+function _fillIndexChart() {
+  const LWC = window.LightweightCharts;
+  const candles = _idx.mode === "candle";
+  // Only the visible series holds data: the time axis spaces bars by slot, so mixing the
+  // minute-by-minute line with 5-minute candles would leave thin candles with gaps.
+  const step = candles ? INDEX_CANDLE_S : 60;
+  const lastT = _idx.series[_idx.series.length - 1].t;
+  const win = _sessionWindow(lastT);
+  let data;
+  if (candles) {
+    data = _idx.candles.map((k) => ({ time: _npt(k.b), open: k.open, high: k.high, low: k.low, close: k.close }));
+  } else {
+    // NEPSE sometimes sends several points with the same timestamp; keep the latest one.
+    const byT = new Map();
+    _idx.series.forEach((p) => byT.set(p.t, p.v));
+    data = Array.from(byT, ([t, v]) => ({ time: _npt(t), value: v }));
+  }
+  // empty slots to 3 PM, so the axis always shows the whole 11:00-15:00 session
+  const lastTime = data[data.length - 1].time;
+  for (let t = Math.ceil((lastT + 1) / step) * step; t <= win.close; t += step) {
+    if (_npt(t) > lastTime) data.push({ time: _npt(t) });
+  }
+  (candles ? _idx.candle : _idx.area).setData(data);
+  (candles ? _idx.area : _idx.candle).setData([]);
+  const prev = _idx.info && _idx.info.value != null && _idx.info.change != null ? _idx.info.value - _idx.info.change : null;
+  [_idx.area, _idx.candle].forEach((s) => {
+    if (s.$prev) { s.removePriceLine(s.$prev); s.$prev = null; }
+    if (prev != null) s.$prev = s.createPriceLine({ price: prev, color: CHART_COLORS.text, lineWidth: 1,
+      lineStyle: LWC.LineStyle.Dotted, axisLabelVisible: true, title: "prev close" });
+  });
+  _idx.chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: data.length - 0.5 });
+  _indexLegend(null);
 }
 
 function renderLiveIndexChart(rawSeries, indexInfo) {
   const wrap = document.getElementById("live-chart-wrap");
-  const ctx = document.getElementById("live-index-chart");
-  if (!wrap || !ctx) return;
-
   const empty = document.getElementById("live-chart-empty");
+  if (!wrap) return;
   if (!rawSeries || rawSeries.length < 2) {
     wrap.style.display = "none";
     if (empty) { empty.style.display = ""; empty.innerHTML = `<p>No intraday points yet today. The chart starts when the session opens at 11:00 NPT.</p>`; }
     return;
   }
-  if (empty) empty.style.display = "none";
-  const win = _sessionWindow(rawSeries[rawSeries.length - 1].t);
-  // drop pre-open / after-close ticks so the curve lives inside 11 AM - 3 PM
-  const inSession = rawSeries.filter(p => p.t >= win.open && p.t <= win.close);
-  const series = _trimTrailingFlat(inSession.length >= 2 ? inSession : rawSeries);
-  wrap.style.display = "";
-
-  // Colour the curve by the day's direction, like ShareHub does.
-  const down = (indexInfo && indexInfo.change_pct != null)
-    ? indexInfo.change_pct < 0
-    : series[series.length - 1].v < series[0].v;
-  const line = down ? CHART_COLORS.red : CHART_COLORS.green;
-  const rgb = _rgbTriplet(line);
-  const prevClose = (indexInfo && indexInfo.value != null && indexInfo.change != null)
-    ? indexInfo.value - indexInfo.change : null;
-
-  const points = series.map(p => ({ x: p.t, y: p.v }));
-  const values = series.map(p => p.v);
-
-  // Each 60s poll updates the existing chart in place instead of destroying
-  // and rebuilding it, so the line extends smoothly without a flash.
-  if (_liveIndexChart && _liveIndexChart.canvas === ctx && _liveIndexChart.$down === down
-      && _liveIndexChart.$phone === _isPhone()) {
-    _liveIndexChart.data.datasets[0].data = points;
-    _liveIndexChart.options.scales.x.min = win.open;
-    _liveIndexChart.options.scales.x.max = win.close;
-    _liveIndexChart.options.plugins.liveRef.prevClose = prevClose;
-    _liveIndexChart.update("none");
+  if (!window.LightweightCharts) {
+    wrap.style.display = "none";
+    if (empty) { empty.style.display = ""; empty.innerHTML = `<div class="ui-error" role="alert"><strong>The chart couldn't load</strong>The charting script didn't arrive. Reload the page to try again; the figures around it are unaffected.</div>`; }
     return;
   }
-  if (_liveIndexChart) _liveIndexChart.destroy();
+  const win = _sessionWindow(rawSeries[rawSeries.length - 1].t);
+  // drop pre-open / after-close ticks so the curve lives inside 11 AM - 3 PM
+  const inSession = rawSeries.filter((p) => p.t >= win.open && p.t <= win.close);
+  _idx.series = _trimTrailingFlat(inSession.length >= 2 ? inSession : rawSeries);
+  _idx.candles = _indexCandles(_idx.series);
+  _idx.raw = rawSeries; _idx.info = indexInfo;
+  const down = indexInfo && indexInfo.change_pct != null ? indexInfo.change_pct < 0
+    : _idx.series[_idx.series.length - 1].v < _idx.series[0].v;
+  wrap.style.display = "";
+  if (empty) empty.style.display = "none";
 
-  // keep the previous-close line in view when it sits just outside the day's range
-  let suggestedMin, suggestedMax;
-  if (prevClose != null) {
-    suggestedMin = Math.min(...values, prevClose);
-    suggestedMax = Math.max(...values, prevClose);
+  if (!_idx.wired) {
+    _idx.wired = true;
+    document.querySelectorAll("#index-mode button").forEach((b) => b.addEventListener("click", () => _indexMode(b.dataset.mode)));
+    _registerThemeRedraw("liveIndex", () => { if (_idx.raw) { _idx.chart && _idx.chart.remove(); _idx.chart = null; renderLiveIndexChart(_idx.raw, _idx.info); } });
   }
-
-  _liveIndexChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      datasets: [{
-        label: "NEPSE Index",
-        data: points,
-        borderColor: line,
-        backgroundColor: (c) => _liveGradient(c.chart, rgb),
-        borderWidth: 2,
-        fill: "start",
-        cubicInterpolationMode: "monotone",   // smooth curve that never overshoots the data
-        pointRadius: 0,
-        pointHoverRadius: 4,
-        pointHoverBackgroundColor: line,
-        pointHitRadius: 10,
-        borderCapStyle: "round",
-        borderJoinStyle: "round",
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,          // no redraw flicker on each 60s poll
-      layout: { padding: { right: 4, top: 6 } },
-      interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: {
-        legend: { display: false },
-        liveRef: { prevClose, lineColor: line },
-        tooltip: {
-          displayColors: false,
-          callbacks: {
-            title: (items) => _nptTime(items[0].parsed.x) + " NPT",
-            label: (item) => {
-              const v = item.parsed.y;
-              if (prevClose == null) return `Index ${v.toFixed(2)}`;
-              const d = v - prevClose;
-              return `Index ${v.toFixed(2)}  (${d >= 0 ? "+" : ""}${d.toFixed(2)})`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          type: "linear",
-          min: win.open,
-          max: win.close,
-          grid: { display: false },
-          border: { display: false },
-          // one tick per hour: 11 AM, 12 PM, 1 PM, 2 PM, 3 PM
-          afterBuildTicks: (scale) => {
-            scale.ticks = [];
-            for (let t = scale.min; t <= scale.max; t += 3600) scale.ticks.push({ value: t });
-          },
-          ticks: { maxRotation: 0, padding: 6, autoSkip: false, callback: (v) => _nptHourLabel(v) },
-        },
-        y: {
-          position: "right",
-          suggestedMin, suggestedMax,
-          grace: "6%",
-          border: { display: false },
-          grid: { color: CHART_COLORS.grid, drawTicks: false },
-          ticks: { maxTicksLimit: _isPhone() ? 5 : 6, padding: 8, callback: (v) => Number(v).toFixed(0) },
-          afterFit: (scale) => { scale.width = Math.max(scale.width, 58); },  // room for the value tags
-        },
-      },
-    },
-    plugins: [crosshairPlugin, _liveRefPlugin],
-  });
-  _liveIndexChart.$down = down;
-  _liveIndexChart.$phone = _isPhone();
-  _registerThemeRedraw("liveIndex", () => { if (_liveIndexChart) { _liveIndexChart.destroy(); _liveIndexChart = null; } renderLiveIndexChart(rawSeries, indexInfo); });
+  // Each 60s poll refreshes the data in place; the chart is rebuilt only when the day's direction flips.
+  if (!_idx.chart || _idx.down !== down) {
+    _idx.down = down;
+    if (!_buildIndexChart()) return;
+  }
+  _fillIndexChart();
 }
 
 // --- Live quote on the stock detail page -----------------------------------

@@ -67,15 +67,24 @@
         <div class="dash-chart-figure" id="chart-figure"></div>
       </div>
       <div class="dash-chart-meta">
-        <span class="period-chip" title="The site keeps today's intraday points only">1D</span>
         <span class="live-badge" id="live-status">Checking</span>
+        <span class="period-chip" title="The site keeps today's intraday points only">1D</span>
+        <div class="seg-tabs" id="index-mode" role="group" aria-label="Chart type">
+          <button type="button" data-mode="line" class="active" aria-pressed="true" title="Line">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/></svg><span>Line</span></button>
+          <button type="button" data-mode="candle" aria-pressed="false" title="5-minute candles">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M7 3v4M7 15v6M17 3v8M17 17v4"/><rect x="5" y="7" width="4" height="8" rx="0.5"/><rect x="15" y="11" width="4" height="6" rx="0.5"/></svg><span>Candles</span></button>
+        </div>
       </div>
     </div>
-    <div id="live-chart-wrap" style="display:none;">
-      <div class="chart-box dash-chart-box"><canvas id="live-index-chart" aria-label="NEPSE index through today's session" role="img"></canvas></div>
+    <div class="chart-legend" id="index-legend" aria-live="off">&nbsp;</div>
+    <div id="live-chart-wrap" class="index-chart-wrap" style="display:none;">
+      <p class="visually-hidden">NEPSE index through today's session. The line above the chart reads out the latest value, or the value under the pointer, with its change from the previous close.</p>
+      <div class="index-chart" id="index-chart"></div>
     </div>
     <div id="live-chart-empty" class="dash-chart-empty">{{ ui.skeleton(4) }}</div>
-    <p class="panel-foot">Intraday points from NEPSE in Nepal time, refreshed about once a minute. The dotted line is the previous close. Earlier days aren't stored yet, so only today is shown.</p>
+    <p class="panel-foot">Intraday points from NEPSE in Nepal time, refreshed about once a minute. Candles group them into 5-minute bars (open, high, low, close), worked out here. The dotted line is the previous close. Earlier days aren't stored yet, so only today is shown.
+      Chart drawn with <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>, © 2025 TradingView, Inc.</p>
   </section>
 
   <div class="dash-side">
@@ -232,6 +241,7 @@
 
 {# ---------- Most active + sector models ---------- #}
 <div class="dash-grid dash-grid--half">
+  <div class="dash-stack">
   <section class="card-panel" id="turnover-panel" aria-labelledby="active-title" {% if rep and rep.top_turnover %}data-fallback="1"{% endif %}>
     <div class="card-head">
       <div class="card-title-row"><h2 id="active-title">Most active</h2><span class="src-badge" id="active-source">{% if rep and rep.top_turnover %}{{ rep_stamp }}{% else %}Live{% endif %}</span></div>
@@ -255,6 +265,17 @@
     </div>
     <p class="panel-foot" id="active-note">{% if rep and rep.top_turnover %}Top 10 by turnover on {{ rep.date }}; live figures replace these during the session.{% else %}Today's top 10 by money traded (turnover) or by shares traded (volume).{% endif %}</p>
   </section>
+
+  <section class="card-panel dash-facts" aria-labelledby="facts-title">
+  <div class="card-head"><h2 id="facts-title">About this data</h2></div>
+  <div class="dash-facts-grid">
+    {{ ui.figure("Stocks tracked", num_tickers, hint="Listed equities with full price history", small=True) }}
+    {{ ui.figure("Sector models", num_sectors, hint="11 LSTM, 1 XGBoost", small=True) }}
+    {{ ui.figure("Daily prices up to", prices_as_of, hint="Updated after each trading day", small=True) }}
+    {{ ui.figure("Models retrained", models_retrained, hint="Every Saturday, behind a quality check", small=True) }}
+  </div>
+  </section>
+  </div>
 
   <section class="card-panel" aria-labelledby="models-title">
     <div class="card-head">
@@ -283,16 +304,6 @@
   </section>
 </div>
 
-{# ---------- About the data ---------- #}
-<section class="dash-facts" aria-labelledby="facts-title">
-  <h2 id="facts-title" class="dash-section-title">About this data</h2>
-  <div class="dash-facts-grid">
-    {{ ui.figure("Stocks tracked", num_tickers, hint="Listed equities with full price history", small=True) }}
-    {{ ui.figure("Sector models", num_sectors, hint="11 LSTM, 1 XGBoost", small=True) }}
-    {{ ui.figure("Daily prices up to", prices_as_of, hint="Updated after each trading day", small=True) }}
-    {{ ui.figure("Models retrained", models_retrained, hint="Every Saturday, behind a quality check", small=True) }}
-  </div>
-</section>
 
 <div class="modal fade" id="breadth-modal" tabindex="-1" aria-labelledby="breadth-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -311,6 +322,7 @@
 
 {% endblock %}
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 <script>initLiveMarket();</script>
 {% endblock %}

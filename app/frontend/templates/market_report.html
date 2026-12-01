@@ -107,7 +107,7 @@
   <p class="text-dim report-scope">Bars: stocks that rose and fell each session. Line: turnover of tracked stocks.</p>
 </div>
 
-<div class="row g-3">
+<div class="row g-3 eq-row">
   {% for title, rows in [('Top gainers', report.gainers), ('Top losers', report.losers)] %}
   <div class="col-12 col-lg-6"><div class="card-panel">
     <h2>{{ title }}</h2>
@@ -120,10 +120,10 @@
   {% endfor %}
 </div>
 
-<div class="row g-3">
+<div class="row g-3 eq-row">
   <div class="col-12 col-lg-6"><div class="card-panel">
     <h2>Most active by turnover</h2>
-    <div class="table-scroll"><table class="data-table">
+    <div class="table-scroll fill-table"><table class="data-table">
       <thead><tr><th>Stock</th><th class="num">Turnover</th><th class="num">Change</th></tr></thead>
       <tbody>{% for r in report.top_turnover %}<tr><td>{{ stock_link(r.ticker) }}</td><td class="num">{{ rs_big(r.turnover) }}</td><td class="num">{{ pct(r.change_pct) }}</td></tr>{% endfor %}</tbody>
     </table></div>
@@ -131,7 +131,7 @@
   <div class="col-12 col-lg-6"><div class="card-panel">
     <h2>Unusual volume</h2>
     {% if report.unusual_volume %}
-    <div class="table-scroll"><table class="data-table">
+    <div class="table-scroll fill-table"><table class="data-table">
       <thead><tr><th>Stock</th><th class="num">x usual volume</th><th class="num">Turnover</th><th class="num">Change</th></tr></thead>
       <tbody>{% for r in report.unusual_volume %}<tr><td>{{ stock_link(r.ticker) }}</td><td class="num">{{ '%.1f'|format(r.relative_volume) }}x</td>
         <td class="num">{{ rs_big(r.turnover) }}</td><td class="num">{{ pct(r.change_pct) }}</td></tr>{% endfor %}</tbody>
@@ -156,12 +156,12 @@
   <p class="text-dim report-scope">Medians across each sector's tracked stocks (not NEPSE's official sub-indices). Sorted by the 1-month median.</p>
 </div>
 
-<div class="row g-3">
-  <div class="col-12 col-lg-6"><div class="card-panel">
+<div class="row g-3 eq-row">
+  <div class="col-12 col-lg-7"><div class="card-panel">
     <h2>Observations</h2>
     <ul class="report-list">{% for o in report.observations %}<li>{{ o }}</li>{% endfor %}</ul>
   </div></div>
-  <div class="col-12 col-lg-6"><div class="card-panel">
+  <div class="col-12 col-lg-5"><div class="card-panel">
     <h2>Risks to keep in mind</h2>
     <ul class="report-list risk">{% for o in report.risks %}<li>{{ o }}</li>{% endfor %}</ul>
   </div></div>

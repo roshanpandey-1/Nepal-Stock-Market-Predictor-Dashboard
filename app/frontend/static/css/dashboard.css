@@ -10,7 +10,7 @@
 .dash-grid--main  { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); }
 .dash-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dash-grid--split { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-.dash-grid--half  { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.dash-grid--half  { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dash-side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .dash-side > #breadth-panel { flex: 1 1 auto; }
 
@@ -62,13 +62,18 @@
 .dash-chart-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .dash-chart-figure .v { font-size: 22px; line-height: 28px; font-weight: 600; }
 .dash-chart-figure .t { font-size: var(--fs-caption); color: var(--c-ink-muted); }
-.dash-chart-meta { display: flex; align-items: center; gap: var(--sp-2); }
+.dash-chart-meta { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
 .dash-chart-meta .live-badge { float: none; white-space: nowrap; }
 .period-chip {
   font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 600; color: var(--c-on-calc);
   background: var(--c-calc); border-radius: var(--r-control); padding: 2px 8px; cursor: help;
 }
-.dash-chart-box { height: 300px; }
+/* the chart fills whatever height the card gets beside breadth and Your stocks */
+.index-chart-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 280px; }
+.index-chart { flex: 1 1 auto; position: relative; min-height: 280px; }
+.dash-chart .chart-legend { margin-bottom: var(--sp-1); }
+#index-mode button { display: inline-flex; align-items: center; gap: 5px; }
+#index-mode .ico { width: 15px; height: 15px; }
 .dash-chart-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 220px; color: var(--c-ink-muted); }
 .dash-chart-empty p { margin: 0 auto; max-width: 46ch; text-align: center; }
 .dash-chart .panel-foot { margin-top: auto; }
@@ -185,7 +190,9 @@
   .dash-ridge { width: 100%; height: 64px; right: -6px; bottom: -4px; opacity: 0.55; }
   .idx-card { padding: var(--sp-3); }
   .idx-value { font-size: 20px; line-height: 26px; }
-  .dash-chart-box { height: 240px; }
+  .index-chart-wrap, .index-chart { min-height: 260px; }
+  .dash-chart-meta { flex-wrap: wrap; justify-content: flex-end; }
+  #index-mode span { display: none; }
   .breadth-donut { width: 100px; height: 100px; }
   .session-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .session-fig:nth-child(3) { grid-column: 1 / -1; }
@@ -220,3 +227,47 @@
   #movers-grid[data-show="gainers"] > .movers-losers,
   #movers-grid[data-show="losers"] > .movers-gainers { display: none; }
 }
+
+/* Top gainers / losers: ten rows fit in the height the sector card already gives the row */
+.movers-table th, .movers-table td { padding-top: 7px; padding-bottom: 7px; }
+.movers-table td { line-height: 20px; }
+/* With three cards across, sector tiles stay in two columns so the sector card is about as
+   tall as ten mover rows at every desktop width (no empty space under either). */
+@media (min-width: 1280px) {
+  .dash-grid--three .sec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- Rows line up: cards in a row share one height, their content fills it, and the
+       small source notes sit on the same bottom line across the row ------------------ */
+.dash-grid > .card-panel, .dash-stack > .card-panel, .dash-side > .card-panel { display: flex; flex-direction: column; }
+.dash-grid .card-panel > .panel-foot:last-child, .dash-stack .card-panel > .panel-foot:last-child { margin-top: auto; }
+.dash-grid .card-panel > .table-scroll + .panel-foot, .dash-grid .card-panel > div + .panel-foot { margin-top: auto; }
+.dash-stack { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.dash-stack > .card-panel { margin-bottom: 0; }
+.dash-stack > .dash-facts { flex: 1 1 auto; }
+.dash-facts .card-head { margin-bottom: var(--sp-3); }
+.dash-facts .dash-facts-grid { flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.dash-facts .stat-tile { display: flex; flex-direction: column; justify-content: center; }
+/* Last trading session: the turnover bars take up any spare height, so the rule note
+   lines up with the news card's source line beside it */
+.session-card .session-figures { flex: 1 1 auto; grid-template-rows: auto minmax(64px, 1fr); }
+.session-card .session-bars { display: flex; flex-direction: column; min-height: 0; }
+.session-card .session-bars svg { flex: 1 1 auto; height: auto; min-height: 64px; max-height: 220px; }
+.session-card .report-headline + .panel-foot, .session-card > .panel-foot { margin-top: var(--sp-3); }
+.dash-news { flex: 1 1 auto; }
+/* Sector models: the limitations note stays at the bottom of the card */
+.dash-grid--half > .card-panel > .limitation-note:last-child { margin-top: auto; }
+.dash-grid--half > .card-panel > .table-scroll { margin-bottom: var(--sp-4); flex: 1 1 auto; display: flex; }
+/* when the card is taller than its table, the rows share the extra height evenly */
+.dash-grid--half > .card-panel > .table-scroll > .models-table { height: 100%; }
+@media (max-width: 1099.98px) {
+  .dash-facts .dash-facts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
+}
+@media (max-width: 767.98px) {
+  .dash-facts .dash-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Breadth and Your stocks share a row on tablets: when one is taller, the other's content
+   sits in the middle of its card instead of leaving a gap at the bottom. */
+#breadth-panel > #live-body { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.pf-card > .pf-empty { margin-top: auto; }
+.pf-card > .pf-actions { margin-bottom: auto; }

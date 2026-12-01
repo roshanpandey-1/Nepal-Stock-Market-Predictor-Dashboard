@@ -21,6 +21,13 @@
   margin-bottom: var(--sp-4);
 }
 .card-panel h2, .card-panel h3 { font-size: var(--fs-lead); line-height: 24px; font-weight: 600; color: var(--c-ink); margin: 0 0 var(--sp-4); }
+/* Equal-height panel rows: side-by-side panels share the row height, tables
+   marked .fill-table spread their rows, and closing notes sit on the bottom edge. */
+.row.eq-row > [class*="col-"] { display: flex; flex-direction: column; }
+.row.eq-row > [class*="col-"] > .card-panel { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.eq-row .card-panel > .fill-table { flex: 1 1 auto; }
+.eq-row .card-panel > .fill-table > table { height: 100%; }
+.eq-row .card-panel > .fill-table ~ :is(p, details):first-of-type { margin-top: auto; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .card-head h2, .card-head h3 { margin: 0 !important; }
 .card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--sp-2); min-width: 0; }
@@ -241,3 +248,10 @@ p a:not([class]), li a:not([class]), .an-note a, .auth-alt a, .cmp-rel-card h3 a
 }
 .pager .disabled { opacity: 1 !important; color: var(--c-ink-muted) !important; border-style: dashed !important; }
 .visually-hidden-focusable:not(:focus):not(:focus-within) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; }
+
+/* --- Chart legend: the hovered (or latest) point read out above a chart --- */
+.chart-legend {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-3); min-height: 22px; margin-bottom: var(--sp-2);
+  font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-ink-muted); font-variant-numeric: tabular-nums;
+}
+.chart-legend b { color: var(--c-ink); font-weight: 600; }

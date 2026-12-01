@@ -126,12 +126,12 @@
   <div id="analysis-body"><span class="text-dim">Building the report&hellip;</span></div>
 </section>
 
-<div class="row g-3">
+<div class="row g-3 eq-row">
   <div class="col-12 col-lg-6">
     <div class="card-panel" id="fundamentals-panel">
       <div class="card-head"><h2>Reported fundamentals</h2><span class="basis-chip basis-data" title="Figures as published by an external source">Reported</span></div>
       {% if fundamentals %}{% set f = fundamentals %}
-      <div class="table-scroll"><table class="data-table an-table">
+      <div class="table-scroll fill-table"><table class="data-table an-table">
         <tbody>
           <tr><td>EPS{% if f.eps_period and f.eps_period.fiscal_year %} <span class="cmp-sub">FY {{ f.eps_period.fiscal_year }}{% if f.eps_period.quarter %}, Q{{ f.eps_period.quarter }}{% endif %}</span>{% endif %}</td>
               <td class="num">{{ 'Rs %.2f'|format(f.eps) if f.eps is not none else 'n/a' }}</td></tr>

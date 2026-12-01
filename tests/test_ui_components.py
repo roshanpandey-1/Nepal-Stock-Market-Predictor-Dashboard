@@ -88,7 +88,7 @@ def test_dashboard_keeps_every_section_and_hook(client):
     html = client.get("/").get_data(as_text=True)
     # hooks charts.js and dashboard.js fill from /api/live, /api/news and /api/me/portfolio
     for hook in ('id="live-panel"', 'id="indices-strip"', 'id="live-status"', 'id="live-body"',
-                 'id="live-index-chart"', 'id="gainers-body"', 'id="losers-body"', 'id="subindex-panel"',
+                 'id="index-chart"', 'id="index-mode"', 'data-mode="candle"', 'lightweight-charts@5.2.1', 'id="gainers-body"', 'id="losers-body"', 'id="subindex-panel"',
                  'id="turnover-panel"', 'id="active-tabs"', 'id="breadth-modal"', 'id="dash-news"',
                  'id="pf-card"', 'id="quick-search"', "js/dashboard.js", "css/dashboard.css"):
         assert hook in html, hook
