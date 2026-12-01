@@ -12,3 +12,13 @@ threads = 8
 timeout = 120
 graceful_timeout = 30
 keepalive = 5
+
+
+def post_worker_init(worker):
+    """Once this worker has finished loading the app, start the first NEPSE fetch in the
+    background, so the first visitor after a restart usually finds live data ready."""
+    try:
+        from app import _warm_live_data
+        _warm_live_data()
+    except Exception:  # never stop the worker over live data
+        worker.log.exception("could not start the live data warm-up")

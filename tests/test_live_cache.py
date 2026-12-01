@@ -104,3 +104,39 @@ def test_warm_up_fills_the_cache_in_the_background(fake_fetch):
     L.warm_in_background()                              # already warm: no second fetch
     time.sleep(0.1)
     assert len(fake_fetch) == 1
+
+
+# --- A refresh that never finishes must not hold live data back forever ------------------
+def test_first_request_stops_waiting_for_a_stuck_refresh(monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: release.wait(5) and {"available": True, "n": "late"})
+    monkeypatch.setattr(L, "_cache", {"data": None, "ts": 0.0})
+    monkeypatch.setattr(L, "FIRST_FETCH_WAIT_SECONDS", 0.3)
+    L.warm_in_background()                                 # this refresh hangs
+    t0 = time.time()
+    out = L.get_live_snapshot()
+    assert time.time() - t0 < 1 and out.get("loading")     # answered "still loading", didn't hang
+    release.set()
+
+
+def test_stuck_refresh_is_reported_and_replaced(monkeypatch, caplog):
+    release = threading.Event()
+    calls = []
+    def fetch():
+        calls.append(1)
+        if len(calls) == 1:
+            release.wait(5)                                # the first refresh is stuck
+        return {"available": True, "reason": None, "n": len(calls)}
+    monkeypatch.setattr(L, "fetch_live_snapshot", fetch)
+    monkeypatch.setattr(L, "_cache", {"data": None, "ts": 0.0})
+    monkeypatch.setattr(L, "STUCK_AFTER_SECONDS", 0.2)
+    monkeypatch.setitem(L._refresh_state, "reported", 0.0)
+    L.warm_in_background()
+    time.sleep(0.4)
+    with caplog.at_level("ERROR"):
+        L.warm_in_background()                             # sees the stuck one, replaces the lock
+    assert "refresh stuck" in caplog.text
+    L.warm_in_background()                                 # a fresh refresh can now run
+    time.sleep(0.3)
+    assert L._cache["data"]["n"] == 2
+    release.set()

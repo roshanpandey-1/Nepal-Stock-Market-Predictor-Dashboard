@@ -25,9 +25,13 @@ Design constraints this module is built around:
    candles. See README "Known limitation".
 """
 
+import _strptime  # noqa: F401  datetime.strptime imports this lazily; load it once here,
+#                   not for the first time inside a fetch thread (see "Start-up" below)
 import logging
+import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import datetime, timedelta, timezone
 
@@ -793,6 +797,10 @@ def fetch_live_snapshot():
 
 
 _refresh_lock = threading.Lock()   # only one NEPSE refresh at a time
+# Which thread is refreshing and since when, so a stuck refresh can be reported and replaced.
+_refresh_state = {"since": None, "thread": None, "reported": 0.0}
+STUCK_AFTER_SECONDS = 150          # far longer than every NEPSE timeout added together
+FIRST_FETCH_WAIT_SECONDS = 35      # longest a request waits for the very first fetch
 
 
 def _is_complete(snapshot):
@@ -828,17 +836,55 @@ def _refresh(force=False):
     return fresh
 
 
+def _report_stuck_refresh():
+    """Log where a refresh that has run far too long is stuck, at most every 5 minutes, and
+    give later refreshes a new lock so one stuck thread can't hold live data back forever
+    (seen on Render 2026-12-01: /api/live waited indefinitely after a restart)."""
+    global _refresh_lock
+    since, ident = _refresh_state["since"], _refresh_state["thread"]
+    if since is None or time.time() - since < STUCK_AFTER_SECONDS:
+        return False
+    if time.time() - _refresh_state["reported"] > 300:
+        _refresh_state["reported"] = time.time()
+        frame = sys._current_frames().get(ident)
+        stack = "".join(traceback.format_stack(frame)) if frame else "(thread gone)"
+        logger.error("NEPSE refresh stuck for %.0fs; starting a new one. It is at:\n%s",
+                     time.time() - since, stack)
+    _refresh_lock = threading.Lock()
+    _refresh_state.update(since=None, thread=None)
+    return True
+
+
+def _timed_refresh(force=False):
+    """_refresh() with a log line saying how long it took. Caller holds _refresh_lock."""
+    _refresh_state.update(since=time.time(), thread=threading.get_ident())
+    t0 = time.time()
+    try:
+        result = _refresh(force)
+        logger.info("NEPSE refresh took %.1fs (available=%s, complete=%s)",
+                    time.time() - t0, bool(result.get("available")), _is_complete(result))
+        return result
+    finally:
+        _refresh_state.update(since=None, thread=None)
+
+
 def _refresh_in_background():
-    if not _refresh_lock.acquire(blocking=False):
+    lock = _refresh_lock
+    if not lock.acquire(blocking=False):
+        _report_stuck_refresh()
         return                      # another thread is already refreshing
     def work():
         try:
-            _refresh()
+            _timed_refresh()
         except Exception:           # never let a background refresh kill the thread silently
             logger.exception("background NEPSE refresh failed")
         finally:
-            _refresh_lock.release()
-    threading.Thread(target=work, name="nepse-refresh", daemon=True).start()
+            lock.release()
+    try:
+        threading.Thread(target=work, name="nepse-refresh", daemon=True).start()
+    except Exception:               # couldn't start the thread: don't leave the lock held
+        lock.release()
+        logger.exception("could not start the NEPSE refresh thread")
 
 
 LOADING = {"available": False, "loading": True, "reason": "Live data is still loading",
@@ -881,10 +927,18 @@ def get_live_snapshot(ttl=CACHE_TTL_SECONDS, force=False, wait=True):
     if not wait and not force:
         _refresh_in_background()
         return LOADING
-    with _refresh_lock:
+    # Wait for the first fetch, but never indefinitely: a request that can't get the lock in
+    # time answers "still loading" and the page tries again on its next poll.
+    lock = _refresh_lock
+    if not lock.acquire(timeout=FIRST_FETCH_WAIT_SECONDS):
+        _report_stuck_refresh()
+        return LOADING
+    try:
         if not force and _cache["data"] is not None and (time.time() - _cache["ts"]) < ttl:
             return _cache["data"]   # another thread filled it while we waited
-        return _refresh(force)
+        return _timed_refresh(force)
+    finally:
+        lock.release()
 
 
 def reset_state():

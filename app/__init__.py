@@ -86,7 +86,8 @@ def create_app(test_config=None):
     _security_headers(app, https=on_render)
     if on_render or os.environ.get("WARM_CACHE") == "1":
         _warm_market_table()
-        _warm_live_data()
+        # the live-data warm-up starts from gunicorn's post_worker_init hook instead
+        # (gunicorn.conf.py), once the app has finished loading
     return app
 
 
@@ -188,7 +189,11 @@ def _log_slow_requests(app):
 
 
 def _warm_live_data():
-    """Sign in to NEPSE and fetch the first live snapshot in the background at start-up."""
+    """Sign in to NEPSE and fetch the first live snapshot in the background.
+
+    Called by gunicorn's post_worker_init hook, after the app has finished importing.
+    Starting it inside create_app (while the worker was still importing the app) left
+    /api/live waiting indefinitely after the 2026-12-01 deploy."""
     try:
         from app.backend.api import _live_market
         _live_market().warm_in_background()
