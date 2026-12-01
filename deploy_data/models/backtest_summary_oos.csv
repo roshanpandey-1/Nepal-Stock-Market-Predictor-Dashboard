@@ -1,13 +1,13 @@
 sector,model_type,ticker,holdout_start,holdout_days,ml_return_pct,bnh_return_pct,sharpe_ratio,max_drawdown_pct,win_rate_pct,num_trades,final_value
-Manufacturing And Processing,XGBoost,HDL,2026-07-30,57,4.64,13.55,3.947,0.0,100.0,2,104643.14
-Hydro Power,LSTM,CHCL,2026-07-30,57,-2.95,-29.82,-1.234,-4.99,33.33,3,97050.58
-Microfinance,LSTM,CBBL,2026-07-30,57,0.0,6.66,0.0,0.0,0.0,0,100000.0
-Commercial Banks,LSTM,CZBIL,2026-06-22,84,0.0,13.32,0.0,0.0,0.0,0,100000.0
-Development Banks,LSTM,MNBBL,2026-07-30,57,-1.18,-5.89,-2.121,-1.18,0.0,1,98823.53
-Finance,LSTM,ICFC,2026-06-22,85,0.0,0.88,0.0,0.0,0.0,0,100000.0
-Life Insurance,LSTM,ALICL,2026-07-30,57,7.0,0.77,2.758,-2.37,100.0,1,106999.45
-Non Life Insurance,LSTM,NLG,2026-07-30,57,0.0,-10.98,0.0,0.0,0.0,0,100000.0
-Hotels And Tourism,LSTM,OHL,2026-07-05,75,0.0,-6.23,0.0,0.0,0.0,0,100000.0
-Investment,LSTM,CIT,2026-07-16,67,0.0,4.72,0.0,0.0,0.0,0,100000.0
-Others,LSTM,NRIC,2026-07-16,67,-1.07,-10.63,-1.954,-1.07,0.0,1,98929.27
-Tradings,LSTM,BBC,2026-07-16,67,0.0,-3.84,0.0,0.0,0.0,0,100000.0
+Manufacturing And Processing,XGBoost,HDL,2026-08-27,53,-2.12,15.05,-2.192,-2.8,50.0,2,97879.28
+Hydro Power,LSTM,CHCL,2026-08-27,53,-10.05,-18.57,-2.497,-13.0,50.0,2,89947.36
+Microfinance,LSTM,CBBL,2026-08-06,68,0.0,6.43,0.0,0.0,0.0,0,100000.0
+Commercial Banks,LSTM,CZBIL,2026-06-22,101,0.0,13.07,0.0,0.0,0.0,0,100000.0
+Development Banks,LSTM,MNBBL,2026-07-30,73,-1.18,-8.92,-1.871,-1.18,0.0,1,98823.53
+Finance,LSTM,ICFC,2026-06-22,101,0.0,-2.67,0.0,0.0,0.0,0,100000.0
+Life Insurance,LSTM,ALICL,2026-08-06,68,0.0,-0.66,0.0,0.0,0.0,0,100000.0
+Non Life Insurance,LSTM,NLG,2026-08-13,63,0.0,-13.68,0.0,0.0,0.0,0,100000.0
+Hotels And Tourism,LSTM,OHL,2026-07-05,91,0.0,-8.84,0.0,0.0,0.0,0,100000.0
+Investment,LSTM,CIT,2026-08-20,58,0.0,1.76,0.0,0.0,0.0,0,100000.0
+Others,LSTM,NRIC,2026-07-16,83,-1.07,-11.82,-1.753,-1.07,0.0,1,98929.27
+Tradings,LSTM,BBC,2026-08-27,53,-3.77,-5.43,-1.201,-7.49,0.0,0,96231.16
