@@ -1,13 +1,13 @@
 run_date,sector,model_type,decision,reason,old_accuracy,new_accuracy,old_macro_f1,new_macro_f1,baseline_class,baseline_accuracy,baseline_macro_f1,old_buy_recall,new_buy_recall,old_sell_recall,new_sell_recall,old_nonhold_share,new_nonhold_share,holdout_rows,holdout_start
-2026-12-05,Hydro Power,lstm,promoted,candidate not worse than current on the shared holdout,0.5195,0.5389,0.3561,0.3532,Hold,0.5746,0.2433,0.1094,0.0702,0.2002,0.2076,0.248,0.2063,5355,2026-09-04
-2026-12-05,Microfinance,lstm,kept_current,macro-F1 0.3238 < current 0.3397 - 0.01,0.5958,0.6037,0.3397,0.3238,Hold,0.6061,0.2516,0.0743,0.0144,0.0976,0.1233,0.1086,0.0838,2541,2026-09-04
-2026-12-05,Commercial Banks,lstm,kept_current,accuracy 0.6103 < current 0.6447 - 0.02,0.6447,0.6103,0.2664,0.3677,Hold,0.6478,0.2621,0.0,0.0833,0.0076,0.1818,0.0071,0.1528,988,2026-09-04
-2026-12-05,Development Banks,lstm,kept_current,macro-F1 0.3444 < current 0.3833 - 0.01,0.5829,0.5889,0.3833,0.3444,Hold,0.6238,0.2561,0.1095,0.073,0.2159,0.125,0.2139,0.1502,832,2026-09-04
-2026-12-05,Finance,lstm,kept_current,accuracy 0.5209 < current 0.5964 - 0.02,0.5964,0.5209,0.2643,0.3239,Hold,0.6089,0.2523,0.0177,0.1327,0.006,0.0958,0.0307,0.2193,716,2026-09-04
-2026-12-05,Life Insurance,lstm,kept_current,macro-F1 0.2957 < current 0.3666 - 0.01,0.7005,0.6951,0.3666,0.2957,Hold,0.6964,0.2737,0.0811,0.0,0.0818,0.0364,0.0536,0.0179,728,2026-09-04
-2026-12-05,Non Life Insurance,lstm,kept_current,macro-F1 0.2647 < current 0.3089 - 0.01,0.5769,0.6006,0.3089,0.2647,Hold,0.608,0.2521,0.0342,0.0085,0.0878,0.0135,0.0991,0.0237,676,2026-09-04
-2026-12-05,Hotels And Tourism,lstm,kept_current,macro-F1 0.2521 < current 0.299 - 0.01,0.5745,0.6082,0.299,0.2521,Hold,0.6082,0.2521,0.0,0.0,0.1226,0.0,0.1226,0.0,416,2026-09-04
-2026-12-05,Investment,lstm,kept_current,accuracy 0.6593 < current 0.6841 - 0.02,0.6841,0.6593,0.3857,0.3821,Hold,0.6786,0.2695,0.0,0.0,0.2958,0.338,0.1429,0.1923,364,2026-09-04
-2026-12-05,Others,lstm,kept_current,macro-F1 0.3407 < current 0.3593 - 0.01,0.5085,0.515,0.3593,0.3407,Hold,0.5192,0.2278,0.0789,0.0526,0.2416,0.2013,0.2436,0.1859,468,2026-09-04
-2026-12-05,Tradings,lstm,kept_current,macro-F1 0.2705 < current 0.308 - 0.01,0.6827,0.6827,0.308,0.2705,Hold,0.6827,0.2705,0.0667,0.0,0.0,0.0,0.0385,0.0,104,2026-09-04
-2026-12-05,Manufacturing And Processing,xgb,promoted,candidate not worse than current on the shared holdout,0.5263,0.5161,0.3606,0.3535,Hold,0.5877,0.2468,0.0894,0.0894,0.2453,0.239,0.2485,0.2675,684,2026-09-04
+2026-12-12,Hydro Power,lstm,promoted,candidate not worse than current on the shared holdout,0.5563,0.5787,0.3548,0.3537,Hold,0.5929,0.2481,0.0644,0.039,0.2029,0.2078,0.1949,0.1542,5556,2026-09-11
+2026-12-12,Microfinance,lstm,kept_current,macro-F1 0.2809 < current 0.336 - 0.01,0.5898,0.608,0.336,0.2809,Hold,0.6024,0.2506,0.0729,0.0,0.0951,0.0475,0.1088,0.0235,2638,2026-09-11
+2026-12-12,Commercial Banks,lstm,kept_current,accuracy 0.5565 < current 0.654 - 0.02,0.654,0.5565,0.2684,0.3458,Hold,0.6569,0.2643,0.0,0.1028,0.0072,0.1739,0.0068,0.2485,1026,2026-09-11
+2026-12-12,Development Banks,lstm,kept_current,macro-F1 0.3593 < current 0.389 - 0.01,0.5984,0.625,0.389,0.3593,Hold,0.64,0.2602,0.1212,0.0303,0.2067,0.1955,0.2106,0.1285,864,2026-09-11
+2026-12-12,Finance,lstm,promoted,candidate not worse than current on the shared holdout,0.597,0.593,0.2595,0.3427,Hold,0.6105,0.2527,0.0157,0.0394,0.0,0.1481,0.027,0.1213,742,2026-09-11
+2026-12-12,Life Insurance,lstm,kept_current,macro-F1 0.3207 < current 0.3644 - 0.01,0.7116,0.7116,0.3644,0.3207,Hold,0.7077,0.2763,0.0741,0.0185,0.0796,0.0531,0.0529,0.0212,756,2026-09-11
+2026-12-12,Non Life Insurance,lstm,kept_current,macro-F1 0.2565 < current 0.2867 - 0.01,0.5969,0.6254,0.2867,0.2565,Hold,0.6254,0.2565,0.0169,0.0,0.0483,0.0,0.067,0.0,702,2026-09-11
+2026-12-12,Hotels And Tourism,lstm,kept_current,macro-F1 0.257 < current 0.2935 - 0.01,0.581,0.6273,0.2935,0.257,Hold,0.6273,0.257,0.0,0.0,0.1078,0.0,0.1227,0.0,432,2026-09-11
+2026-12-12,Investment,lstm,promoted,candidate not worse than current on the shared holdout,0.709,0.709,0.3914,0.3882,Hold,0.7063,0.276,0.0,0.0,0.2941,0.2794,0.1296,0.1217,378,2026-09-11
+2026-12-12,Others,lstm,kept_current,macro-F1 0.2878 < current 0.3614 - 0.01,0.5,0.4774,0.3614,0.2878,Hold,0.5103,0.2252,0.1026,0.0,0.225,0.1812,0.2593,0.2037,486,2026-09-11
+2026-12-12,Tradings,lstm,kept_current,macro-F1 0.2754 < current 0.3067 - 0.01,0.6852,0.7037,0.3067,0.2754,Hold,0.7037,0.2754,0.0714,0.0,0.0,0.0,0.0556,0.0,108,2026-09-11
+2026-12-12,Manufacturing And Processing,xgb,kept_current,accuracy 0.5134 < current 0.5389 - 0.02,0.5389,0.5134,0.3718,0.366,Hold,0.5983,0.2496,0.1138,0.122,0.236,0.2609,0.2574,0.314,707,2026-09-11
