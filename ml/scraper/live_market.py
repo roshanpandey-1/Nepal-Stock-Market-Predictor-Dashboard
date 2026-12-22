@@ -855,14 +855,17 @@ def _report_stuck_refresh():
     return True
 
 
-def _timed_refresh(force=False):
-    """_refresh() with a log line saying how long it took. Caller holds _refresh_lock."""
+def _timed_refresh(force=False, quiet=False):
+    """_refresh() with a log line saying how long it took. Caller holds _refresh_lock.
+    quiet=True (the keeper's routine refreshes) logs only slow or unhealthy ones."""
     _refresh_state.update(since=time.time(), thread=threading.get_ident())
     t0 = time.time()
     try:
         result = _refresh(force)
-        logger.info("NEPSE refresh took %.1fs (available=%s, complete=%s)",
-                    time.time() - t0, bool(result.get("available")), _is_complete(result))
+        took, ok = time.time() - t0, bool(result.get("available")) and not result.get("stale")
+        level = logging.DEBUG if quiet and ok and took < 5 else logging.INFO
+        logger.log(level, "NEPSE refresh took %.1fs (available=%s, complete=%s)",
+                   took, bool(result.get("available")), _is_complete(result))
         return result
     finally:
         _refresh_state.update(since=None, thread=None)
@@ -889,6 +892,80 @@ def _refresh_in_background():
 
 LOADING = {"available": False, "loading": True, "reason": "Live data is still loading",
            "market_open": None, "stale": False, "_quotes": {}, "_breadth_quotes": {}}
+
+
+# --- Keeper: refresh on a schedule, whether or not anyone is visiting ------------------
+# Without it the snapshot was only refreshed when someone asked for it, so after a few days
+# with no visitors the first visitor got days-old figures marked "Delayed" (and an expired
+# NEPSE sign-in to redo) until the page's next poll a minute later.
+KEEPER_MARKET_SECONDS = 60          # NEPSE trading hours: as often as the pages poll
+KEEPER_OFF_HOURS_SECONDS = 30 * 60  # otherwise: enough to keep the NEPSE sign-in fresh
+KEEPER_TICK_SECONDS = 15
+_keeper = {"thread": None, "stop": threading.Event()}
+
+
+def _nepal_now():
+    return datetime.now(timezone.utc) + timedelta(hours=5, minutes=45)
+
+
+def in_trading_window(now=None):
+    """Monday to Friday, 10:50-15:15 Nepal time: NEPSE's 11:00-15:00 session with a margin.
+    (NEPSE traded Sunday-Thursday until 6 April 2026, then moved to Monday-Friday.)
+    Public holidays aren't known here; on those NEPSE just reports the market closed."""
+    now = now or _nepal_now()
+    if now.weekday() > 4:                         # Python: Monday 0 ... Friday 4, Saturday 5, Sunday 6
+        return False
+    minutes = now.hour * 60 + now.minute
+    return 10 * 60 + 50 <= minutes <= 15 * 60 + 15
+
+
+def _keeper_interval():
+    if in_trading_window() or (_cache["data"] or {}).get("market_open") is True:
+        return KEEPER_MARKET_SECONDS
+    return KEEPER_OFF_HOURS_SECONDS
+
+
+def _keeper_tick():
+    """One check: refresh if the snapshot is older than the current interval."""
+    if _circuit_open():
+        return                                    # NEPSE failing: its own pause applies
+    if _cache["data"] is not None and time.time() - _cache["ts"] < _keeper_interval() - 1:
+        return
+    lock = _refresh_lock
+    if not lock.acquire(blocking=False):
+        _report_stuck_refresh()                   # a page's refresh is running (or stuck)
+        return
+    try:
+        _timed_refresh(quiet=_cache["data"] is not None)
+    finally:
+        lock.release()
+
+
+def _keep_fresh(stop):
+    while not stop.is_set():
+        try:
+            _keeper_tick()
+        except Exception:                         # never let the keeper die
+            logger.exception("live data keeper: refresh failed; trying again shortly")
+        stop.wait(KEEPER_TICK_SECONDS)
+
+
+def start_keeper():
+    """Fetch now, then keep the snapshot fresh in the background. Safe to call twice."""
+    if _keeper["thread"] is not None and _keeper["thread"].is_alive():
+        return
+    _keeper["stop"] = threading.Event()
+    t = threading.Thread(target=_keep_fresh, args=(_keeper["stop"],), name="nepse-keeper", daemon=True)
+    _keeper["thread"] = t
+    t.start()
+
+
+def stop_keeper():
+    """Stop the keeper (tests)."""
+    _keeper["stop"].set()
+    if _keeper["thread"] is not None:
+        _keeper["thread"].join(timeout=5)
+    _keeper["thread"] = None
 
 
 def warm_in_background():

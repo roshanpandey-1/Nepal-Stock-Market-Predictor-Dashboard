@@ -189,14 +189,15 @@ def _log_slow_requests(app):
 
 
 def _warm_live_data():
-    """Sign in to NEPSE and fetch the first live snapshot in the background.
+    """Sign in to NEPSE, fetch the first live snapshot, and keep it fresh in the background
+    (every minute in trading hours, every 30 minutes otherwise) even with no visitors.
 
     Called by gunicorn's post_worker_init hook, after the app has finished importing.
     Starting it inside create_app (while the worker was still importing the app) left
     /api/live waiting indefinitely after the 2026-12-01 deploy."""
     try:
         from app.backend.api import _live_market
-        _live_market().warm_in_background()
+        _live_market().start_keeper()   # first fetch now, then on a schedule
     except Exception:
         logger.exception("could not start the live data warm-up")
 

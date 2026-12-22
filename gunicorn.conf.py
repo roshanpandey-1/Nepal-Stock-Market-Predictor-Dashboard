@@ -15,8 +15,8 @@ keepalive = 5
 
 
 def post_worker_init(worker):
-    """Once this worker has finished loading the app, start the first NEPSE fetch in the
-    background, so the first visitor after a restart usually finds live data ready."""
+    """Once this worker has finished loading the app, start the live-data keeper: the first
+    NEPSE fetch now, then regular refreshes, so a visitor never finds days-old data."""
     try:
         from app import _warm_live_data
         _warm_live_data()

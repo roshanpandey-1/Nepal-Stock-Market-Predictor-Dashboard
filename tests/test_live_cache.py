@@ -140,3 +140,45 @@ def test_stuck_refresh_is_reported_and_replaced(monkeypatch, caplog):
     time.sleep(0.3)
     assert L._cache["data"]["n"] == 2
     release.set()
+
+
+# --- Keeper: snapshot kept fresh with no visitors (site idle for days) ---------------------
+from datetime import datetime
+
+
+@pytest.mark.parametrize("when, open_", [
+    ("2026-12-21 11:30", True),    # Monday, mid-session
+    ("2026-12-25 12:00", True),    # Friday: a trading day since April 2026
+    ("2026-12-25 15:10", True),    # Friday, just after the close (margin)
+    ("2026-12-25 15:30", False),   # Friday, after the margin
+    ("2026-12-26 12:00", False),   # Saturday
+    ("2026-12-20 12:00", False),   # Sunday: no longer a trading day
+    ("2026-12-21 10:30", False),   # Monday, before the open margin
+])
+def test_trading_window(when, open_):
+    assert L.in_trading_window(datetime.strptime(when, "%Y-%m-%d %H:%M")) is open_
+
+
+def test_keeper_refreshes_old_data_without_any_visitor(monkeypatch):
+    calls = []
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: calls.append(1) or {"available": True, "n": len(calls)})
+    monkeypatch.setattr(L, "_cache", {"data": {"available": True, "n": 0}, "ts": time.time() - 3 * 24 * 3600})
+    monkeypatch.setattr(L, "_circuit", {"failures": 0, "open_until": 0.0})
+    monkeypatch.setattr(L, "KEEPER_TICK_SECONDS", 0.05)
+    L.start_keeper()
+    try:
+        time.sleep(0.3)
+        assert L._cache["data"]["n"] == 1                 # three-day-old data replaced
+        assert time.time() - L._cache["ts"] < 1
+        assert len(calls) == 1                            # and not refetched while fresh
+    finally:
+        L.stop_keeper()
+
+
+def test_keeper_waits_while_nepse_is_paused(monkeypatch):
+    calls = []
+    monkeypatch.setattr(L, "fetch_live_snapshot", lambda: calls.append(1) or {"available": True})
+    monkeypatch.setattr(L, "_cache", {"data": None, "ts": 0.0})
+    monkeypatch.setattr(L, "_circuit", {"failures": 3, "open_until": time.time() + 600})
+    L._keeper_tick()
+    assert calls == []
